@@ -155,38 +155,6 @@
       color: #0c0d0f;
     }
 
-    /* Bottom-right minimal material switcher */
-    .material-switch {
-      position: fixed;
-      right: clamp(16px, 2.6vw, 36px);
-      bottom: max(18px, env(safe-area-inset-bottom));
-      z-index: 25;
-      display: inline-flex;
-      border: 1px solid rgba(var(--ink-rgb), 0.18);
-      border-radius: 999px;
-      background: rgba(var(--bg-rgb), 0.72);
-      backdrop-filter: blur(8px);
-      padding: 3px;
-      gap: 2px;
-    }
-    .material-switch button {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 10px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.2s, color 0.2s;
-    }
-    .material-switch button.on {
-      background: var(--ink);
-      color: var(--bg);
-    }
-
     .rail {
       position: fixed;
       right: clamp(16px, 2.6vw, 36px);
@@ -615,8 +583,7 @@
       section#start { padding-bottom: 16svh; }
       section#fundament { min-height: 96svh; }
       section#kontakt { padding-bottom: 72px; }
-      .scroll-hint { bottom: 60px; font-size: 10px; }
-      .material-switch { bottom: max(12px, env(safe-area-inset-bottom)); right: 16px; }
+      .scroll-hint { bottom: 24px; font-size: 10px; }
       .rag-input-row { flex-wrap: wrap; gap: 6px; }
       .rag-input-row input { min-width: 100%; }
       .col, .col-wide {
@@ -652,11 +619,6 @@
       <a href="#kontakt" class="pill-btn">Kontakt</a>
     </div>
   </header>
-
-  <div class="material-switch" role="group" aria-label="Farbmodus wechseln">
-    <button id="mode-hybrid" class="on" type="button">CRT → KI</button>
-    <button id="mode-crt" type="button">CRT Grün</button>
-  </div>
 
   <nav class="rail" aria-label="Abschnitte">
     <a href="#start" class="active" aria-label="Start"><span class="lbl">Start</span><i></i></a>
@@ -1122,21 +1084,6 @@
       }
     });
 
-    // ---------- Color Mode Switch (CRT -> KI Transition vs Full CRT Phosphor Green) ----------
-    let fullCRT = false;
-    const btnHybrid = document.getElementById('mode-hybrid');
-    const btnCrt = document.getElementById('mode-crt');
-    function setColorMode(crtOnly) {
-      fullCRT = crtOnly;
-      btnHybrid.classList.toggle('on', !crtOnly);
-      btnCrt.classList.toggle('on', crtOnly);
-      ctx.fillStyle = '#080b0a';
-      ctx.fillRect(0, 0, W, H);
-      playRelay(1500, 0.15);
-    }
-    btnHybrid.addEventListener('click', () => setColorMode(false));
-    btnCrt.addEventListener('click', () => setColorMode(true));
-
     // ---------- JSON API Overlay ----------
     const CV_DATA = {
       name: "Illia Lonskyi",
@@ -1521,7 +1468,7 @@
     addEventListener('pointerdown', e => {
       if (anyModalOpen()) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target.closest('a, button, input, .rag-live, .proj-list, header, .material-switch, .rail')) return;
+      if (e.target.closest('a, button, input, .rag-live, .proj-list, header, .rail')) return;
       mouse.tx = e.clientX;
       mouse.ty = e.clientY;
 
@@ -1725,7 +1672,7 @@
       updateTelemetry();
 
       // Smooth color arc: P31 CRT Green (Start/Fundament) -> Warm Amber (Systeme/KI/Projekte) -> P31 CRT Green (Kontakt)
-      const mixKI = fullCRT ? 0 : bell(0.28, 0.42, 0.85, 0.94, scrollP);
+      const mixKI = bell(0.28, 0.42, 0.85, 0.94, scrollP);
       const aR = Math.round(54 + (233 - 54) * mixKI);
       const aG = Math.round(245 + (141 - 245) * mixKI);
       const aB = Math.round(136 + (60 - 136) * mixKI);
@@ -1752,7 +1699,7 @@
       const wCloud = bell(0.52, 0.62, 0.70, 0.78, scrollP);
       const wRag   = bell(0.70, 0.78, 0.86, 0.94, scrollP);
       const wCalm  = smooth(0.86, 0.94, scrollP);
-      const wCRT   = fullCRT ? 1 : (1 - smooth(0.29, 0.40, scrollP));
+      const wCRT   = 1 - smooth(0.29, 0.40, scrollP);
       const cloudBreath = reduced ? 0 : Math.pow(0.5 - 0.5 * Math.cos(time * 1.745), 1.8); // 3.6s calm inhale-exhale curve
       ragBurst = Math.max(0, ragBurst - dt * 0.75);
 
@@ -1824,7 +1771,7 @@
         ctx.fillRect(padX, padY, gw, gh);
 
         // Division lines
-        ctx.strokeStyle = `rgba(54, 245, 136, ${(fullCRT ? 0.065 : 0.095) * wCRT})`;
+        ctx.strokeStyle = `rgba(54, 245, 136, ${0.095 * wCRT})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let i = 0; i <= cols; i++) {
@@ -1838,7 +1785,7 @@
         ctx.stroke();
 
         // Central X & Y axes + 0.2 sub-division ticks (classic C1-65 / Tektronix graticule)
-        ctx.strokeStyle = `rgba(54, 245, 136, ${(fullCRT ? 0.14 : 0.20) * wCRT})`;
+        ctx.strokeStyle = `rgba(54, 245, 136, ${0.20 * wCRT})`;
         ctx.beginPath();
         ctx.moveTo(padX, midY); ctx.lineTo(padX + gw, midY);
         ctx.moveTo(midX, padY); ctx.lineTo(midX, padY + gh);
