@@ -142,7 +142,13 @@
       border: 1px solid rgba(var(--ink-rgb), 0.22);
       border-radius: 999px;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 3px;
     }
     .pill-btn:hover, .pill-btn.active {
       border-color: var(--amber);
@@ -230,7 +236,7 @@
       position: relative;
     }
     section#start { min-height: 100svh; justify-content: flex-end; padding-bottom: 11svh; }
-    section#fundament { min-height: 200svh; }
+    section#fundament { min-height: 112svh; }
     section#kontakt { min-height: 92svh; justify-content: space-between; padding-top: 15svh; padding-bottom: max(54px, env(safe-area-inset-bottom)); }
 
     .col { max-width: 540px; pointer-events: auto; }
@@ -571,11 +577,23 @@
       .proj-head { grid-template-columns: 36px 1fr 20px; gap: 10px; }
       .proj-tag { display: none; }
       .proj-case { padding-left: 0; grid-template-columns: 1fr; gap: 14px; }
-      section { min-height: 92svh; padding: 96px 22px 64px; }
-      section#start { padding-bottom: 13svh; }
+      section { min-height: 92svh; padding: 92px 20px 64px; }
+      section#start { padding-bottom: 16svh; }
+      section#fundament { min-height: 96svh; }
+      section#kontakt { padding-bottom: 72px; }
+      .scroll-hint { bottom: 60px; font-size: 10px; }
+      .material-switch { bottom: max(12px, env(safe-area-inset-bottom)); right: 16px; }
+      .rag-input-row { flex-wrap: wrap; gap: 6px; }
+      .rag-input-row input { min-width: 100%; }
       .col, .col-wide {
-        background: radial-gradient(ellipse at 35% 50%, rgba(var(--bg-rgb), 0.54) 0%, rgba(var(--bg-rgb), 0) 75%);
+        background: radial-gradient(ellipse at 35% 50%, rgba(var(--bg-rgb), 0.72) 0%, rgba(var(--bg-rgb), 0) 78%);
       }
+    }
+    @media (max-width: 520px) {
+      header { padding: max(12px, env(safe-area-inset-top)) 16px 12px; gap: 8px; }
+      .brand-name { display: none; }
+      .pill-btn { padding: 6px 10px; font-size: 10.5px; letter-spacing: 0.04em; }
+      .hdr-right { gap: 6px; }
     }
   </style>
 </head>
@@ -587,7 +605,7 @@
   <header>
     <a href="#start" class="brand" aria-label="Illia Lonskyi — Zum Anfang">
       <span class="brand-mark">IL</span>
-      <span style="font-size:13px; font-weight:600; letter-spacing:-0.01em;">Illia Lonskyi</span>
+      <span class="brand-name" style="font-size:13px; font-weight:600; letter-spacing:-0.01em; white-space:nowrap;">Illia Lonskyi</span>
     </a>
     <div class="telemetry">
       <span class="pulse-dot"></span>
@@ -606,12 +624,12 @@
   </div>
 
   <nav class="rail" aria-label="Abschnitte">
-    <a href="#start" class="active"><span class="lbl">Start</span><i></i></a>
-    <a href="#fundament"><span class="lbl">Fundament</span><i></i></a>
-    <a href="#systeme"><span class="lbl">Systeme</span><i></i></a>
-    <a href="#ki"><span class="lbl">KI &amp; RAG</span><i></i></a>
-    <a href="#projekte"><span class="lbl">Projekte</span><i></i></a>
-    <a href="#kontakt"><span class="lbl">Kontakt</span><i></i></a>
+    <a href="#start" class="active" aria-label="Start"><span class="lbl">Start</span><i></i></a>
+    <a href="#fundament" aria-label="Fundament"><span class="lbl">Fundament</span><i></i></a>
+    <a href="#systeme" aria-label="Systeme"><span class="lbl">Systeme</span><i></i></a>
+    <a href="#ki" aria-label="KI und RAG"><span class="lbl">KI &amp; RAG</span><i></i></a>
+    <a href="#projekte" aria-label="Projekte"><span class="lbl">Projekte</span><i></i></a>
+    <a href="#kontakt" aria-label="Kontakt"><span class="lbl">Kontakt</span><i></i></a>
   </nav>
 
   <main>
@@ -684,10 +702,10 @@
 
         <div class="rag-live">
           <div class="rag-chips" id="rag-chips">
-            <button type="button" class="rag-chip on" data-q="Python RAG Qdrant">Python &amp; RAG</button>
-            <button type="button" class="rag-chip" data-q="DSGVO KlarBrief lokal">DSGVO &amp; Lokal</button>
-            <button type="button" class="rag-chip" data-q="n8n FastAPI Webhooks">n8n &amp; APIs</button>
-            <button type="button" class="rag-chip" data-q="Radiotechnik ZAB ÖD">ZAB &amp; ÖD</button>
+            <button type="button" class="rag-chip on" aria-pressed="true" data-q="Python RAG Qdrant">Python &amp; RAG</button>
+            <button type="button" class="rag-chip" aria-pressed="false" data-q="DSGVO KlarBrief lokal">DSGVO &amp; Lokal</button>
+            <button type="button" class="rag-chip" aria-pressed="false" data-q="n8n FastAPI Webhooks">n8n &amp; APIs</button>
+            <button type="button" class="rag-chip" aria-pressed="false" data-q="Radiotechnik ZAB ÖD">ZAB &amp; ÖD</button>
           </div>
           <div class="rag-input-row">
             <input id="rag-q" type="text" placeholder="Stichwort eingeben (z.B. DSGVO, Python, n8n, ZAB)...">
@@ -816,7 +834,7 @@
 
   <!-- JSON API Drawer -->
   <div id="json-drawer" class="json-drawer" aria-hidden="true">
-    <div class="json-box" role="dialog" aria-label="JSON API Lebenslauf">
+    <div class="json-box" role="dialog" aria-modal="true" aria-label="JSON API Lebenslauf">
       <div class="json-bar">
         <span><b style="color:var(--amber)">200 OK</b> · GET /api/v1/illia-lonskyi.json</span>
         <div style="display:flex; gap:8px;">
@@ -836,8 +854,8 @@
     const railLinks = [...document.querySelectorAll('.rail a')];
     const sections = [...document.querySelectorAll('main > section')];
 
-    // ---------- Procedural Web Audio Engine (3-Layer Scroll Soundscape, OFF by default) ----------
-    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, lastSectionIdx = 0, nextPcbTick = 0;
+    // ---------- Procedural Web Audio Engine (4-Layer Scroll Soundscape, OFF by default) ----------
+    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, specMaster = null, specGains = [], lastSectionIdx = 0, nextPcbTick = 0;
     const btnSound = document.getElementById('btn-sound');
     const NODE_FREQ = {
       'Python': 392, 'FastAPI': 440, 'n8n': 493.88, 'RAG': 523.25,
@@ -888,6 +906,26 @@
       spinFlt.connect(spinGain);
       spinGain.connect(audioCtx.destination);
       nSrc.start();
+
+      // Layer 1b: Fourier Harmonic Overtone Bank (110, 220, 330, 440, 550 Hz — additive synthesis for 01 Fundament!)
+      specMaster = audioCtx.createGain();
+      specMaster.gain.value = 0.0001;
+      const specFlt = audioCtx.createBiquadFilter();
+      specFlt.type = 'lowpass';
+      specFlt.frequency.value = 1100;
+      specMaster.connect(specFlt);
+      specFlt.connect(audioCtx.destination);
+      specGains = [110, 220, 330, 440, 550].map((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.value = 0.25 / (idx + 1);
+        o.connect(g);
+        g.connect(specMaster);
+        o.start();
+        return g;
+      });
     }
 
     function playSynapse(vol = 0.04) {
@@ -970,6 +1008,7 @@
         const t = audioCtx.currentTime;
         if (humGain) humGain.gain.setTargetAtTime(0.0001, t, 0.06);
         if (spinGain) spinGain.gain.setTargetAtTime(0.0001, t, 0.06);
+        if (specMaster) specMaster.gain.setTargetAtTime(0.0001, t, 0.06);
       }
       btnSound.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
       btnSound.setAttribute('aria-pressed', String(soundOn));
@@ -983,6 +1022,7 @@
         const t = audioCtx.currentTime;
         if (humGain) humGain.gain.setTargetAtTime(0.0001, t, 0.06);
         if (spinGain) spinGain.gain.setTargetAtTime(0.0001, t, 0.06);
+        if (specMaster) specMaster.gain.setTargetAtTime(0.0001, t, 0.06);
       }
     });
 
@@ -1107,8 +1147,9 @@
 
     ragChips.forEach(chip => {
       chip.addEventListener('click', () => {
-        ragChips.forEach(c => c.classList.remove('on'));
+        ragChips.forEach(c => { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
         chip.classList.add('on');
+        chip.setAttribute('aria-pressed', 'true');
         ragInput.value = chip.textContent;
         runLiveRag(chip.dataset.q);
         playRelay(1700, 0.14);
@@ -1347,7 +1388,7 @@
 
     function frame(now) {
       requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       if (!reduced) time += dt;
 
@@ -1379,7 +1420,7 @@
       updateTelemetry();
 
       // Smooth color arc: P31 CRT Green (Start/Fundament) -> Warm Amber (Systeme/KI/Projekte) -> P31 CRT Green (Kontakt)
-      const mixKI = fullCRT ? 0 : bell(0.44, 0.58, 0.86, 0.94, scrollP);
+      const mixKI = fullCRT ? 0 : bell(0.28, 0.42, 0.85, 0.94, scrollP);
       const aR = Math.round(54 + (233 - 54) * mixKI);
       const aG = Math.round(245 + (141 - 245) * mixKI);
       const aB = Math.round(136 + (60 - 136) * mixKI);
@@ -1400,18 +1441,34 @@
       ctx.fillStyle = reduced ? `rgba(${bgRGB}, 1)` : `rgba(${bgRGB}, 0.22)`;
       ctx.fillRect(0, 0, W, H);
 
-      const wWave  = 1 - smooth(0.09, 0.18, scrollP);
-      const wSpec  = bell(0.09, 0.17, 0.45, 0.54, scrollP);
-      const wPcb   = bell(0.45, 0.54, 0.65, 0.74, scrollP);
-      const wCloud = bell(0.65, 0.74, 0.87, 0.94, scrollP);
-      const wCalm  = smooth(0.87, 0.95, scrollP);
-      const wCRT   = fullCRT ? 1 : (1 - smooth(0.44, 0.54, scrollP));
+      const wWave  = 1 - smooth(0.08, 0.17, scrollP);
+      const wSpec  = bell(0.08, 0.16, 0.30, 0.40, scrollP);
+      const wPcb   = bell(0.30, 0.40, 0.52, 0.62, scrollP);
+      const wCloud = bell(0.52, 0.62, 0.74, 0.83, scrollP);
+      const wCalm  = smooth(0.84, 0.94, scrollP);
+      const wCRT   = fullCRT ? 1 : (1 - smooth(0.29, 0.40, scrollP));
 
-      // Adaptive 3-layer soundscape synchronized to visual acts
+      // Adaptive 4-layer soundscape synchronized to visual acts
       if (soundOn && audioCtx && !document.hidden) {
         const tAud = audioCtx.currentTime;
-        const crtAudioW = clamp(wWave + wSpec + wCalm);
+        // Layer 1a: Warm CRT tube hum on Start & Kontakt
+        const crtAudioW = clamp(wWave + wCalm);
         if (humGain) humGain.gain.setTargetAtTime(0.0001 + crtAudioW * 0.052, tAud, 0.12);
+
+        // Layer 1b: Fourier Additive Harmonic Overtones on 01 Fundament (breathes with spectrum & tracks cursor X!)
+        if (specMaster) {
+          specMaster.gain.setTargetAtTime(0.0001 + wSpec * 0.11, tAud, 0.12);
+          if (wSpec > 0.02) {
+            const mNorm = mouse.active ? clamp((mouse.x - W * 0.44) / Math.max(1, W * 0.48), 0, 1) : 0.45;
+            specGains.forEach((g, idx) => {
+              const targetIdx = mNorm * 4;
+              const focus = Math.exp(-Math.pow(idx - targetIdx, 2) * 0.75);
+              const wave = 0.55 + 0.45 * Math.sin(time * (1.4 + idx * 0.55) + idx * 1.1);
+              const amp = (0.14 + 0.38 * focus) * wave / (1 + idx * 0.35);
+              g.gain.setTargetAtTime(amp, tAud, 0.08);
+            });
+          }
+        }
 
         // Layer 2: Data bus ticks on PCB traces
         if (wPcb > 0.35 && now > nextPcbTick) {
@@ -1419,7 +1476,7 @@
           nextPcbTick = now + 180 + Math.random() * 240;
         }
 
-        // Layer 3: 3D Vector Cloud — completely silent until user spins or clicks a node
+        // Layer 3: 3D Vector Cloud — silent until user spins or hovers/clicks a node
         if (spinGain && spinFlt) {
           const spinVel = wCloud > 0.2 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
           spinGain.gain.setTargetAtTime(0.0001 + spinVel * 0.14 * wCloud, tAud, 0.05);
@@ -1580,7 +1637,7 @@
       const specSpanW  = isMob ? W * 0.84 : W * 0.48;
       const specBaseY  = isMob ? H * 0.34 : H * 0.64;
       const specMaxH   = isMob ? 95 : 155;
-      const calmY0     = isMob ? H * 0.22 : H * 0.52;
+      const calmY0     = isMob ? H * 0.17 : H * 0.80;
       const calmPulseX = ((time * 0.22) % 1) * W;
 
       // Guide 1: Crisp faint vertical stems for the 22 Fourier spectrum columns
@@ -1601,10 +1658,10 @@
         ctx.stroke();
       }
 
-      // Guide 4: Calm CRT Green Carrier Line — exact same thickness & glow as Guide 0
+      // Guide 4: Calm CRT Green Carrier Line — exact same thickness & glow as Guide 0 (positioned cleanly below text on desktop)
       if (wCalm > 0.01) {
-        const y0 = isMob ? H * 0.22 : H * 0.52;
-        const pulseX = ((time * 0.22) % 1) * W;
+        const y0 = calmY0;
+        const pulseX = calmPulseX;
         ctx.beginPath();
         ctx.strokeStyle = `rgba(54, 245, 136, ${0.52 * wCalm})`;
         ctx.lineWidth = 1.4;
@@ -1645,9 +1702,9 @@
         // 2: PCB Trace flowing electron target
         const tr = TRACES[p.trace];
         const segs = tr.length - 1;
-        const tFlow = (p.phase + (reduced ? 0 : time * p.speed)) % 1;
+        const tFlow = ((p.phase + (reduced ? 0 : time * p.speed)) % 1 + 1) % 1;
         const fSeg = tFlow * segs;
-        const sIdx = Math.min(segs - 1, Math.floor(fSeg));
+        const sIdx = clamp(Math.floor(fSeg), 0, segs - 1);
         const uSeg = fSeg - sIdx;
         const px2 = (tr[sIdx][0] + (tr[sIdx + 1][0] - tr[sIdx][0]) * uSeg) * W * pcbXScale + pcbXOff;
         const py2 = (tr[sIdx][1] + (tr[sIdx + 1][1] - tr[sIdx][1]) * uSeg) * H;
