@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>Ilya Lonskyi — Vom Signal zum System</title>
+  <title>Ilya Lonskiy — Vom Signal zum System</title>
   <meta name="description" content="KI-Integrator · Automatisierung, Python, APIs & DSGVO-konforme RAG-Systeme · Tübingen">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_DE">
-  <meta property="og:title" content="Ilya Lonskyi — Vom Signal zum System">
+  <meta property="og:title" content="Ilya Lonskiy — Vom Signal zum System">
   <meta property="og:description" content="Vom Funksignal zur KI-Integration: Prototyp des interaktiven Lebenslaufs (Tübingen).">
   <style>
     :root {
@@ -230,6 +230,7 @@
       position: relative;
     }
     section#start { min-height: 100svh; justify-content: flex-end; padding-bottom: 11svh; }
+    section#fundament { min-height: 200svh; }
     section#kontakt { min-height: 92svh; justify-content: space-between; padding-top: 15svh; padding-bottom: max(54px, env(safe-area-inset-bottom)); }
 
     .col { max-width: 540px; pointer-events: auto; }
@@ -254,7 +255,12 @@
       line-height: 0.96;
       letter-spacing: -0.035em;
       margin-bottom: 22px;
-      text-shadow: var(--shadow-txt);
+      text-shadow:
+        var(--shadow-txt),
+        calc(var(--sync-x, 0px)) 0 0 rgba(var(--amber-rgb), var(--sync-a, 0)),
+        calc(var(--sync-x, 0px) * -0.7) 0 0 rgba(130, 235, 255, calc(var(--sync-a, 0) * 0.55));
+      transform: skewX(var(--sync-sk, 0deg));
+      will-change: transform;
     }
     h2 {
       font-size: clamp(1.95rem, 4.6vw, 3.8rem);
@@ -262,7 +268,12 @@
       line-height: 1.03;
       letter-spacing: -0.03em;
       margin-bottom: 20px;
-      text-shadow: var(--shadow-txt);
+      text-shadow:
+        var(--shadow-txt),
+        calc(var(--sync-x, 0px)) 0 0 rgba(var(--amber-rgb), var(--sync-a, 0)),
+        calc(var(--sync-x, 0px) * -0.7) 0 0 rgba(130, 235, 255, calc(var(--sync-a, 0) * 0.55));
+      transform: skewX(var(--sync-sk, 0deg));
+      will-change: transform;
     }
     .lead {
       font-size: clamp(0.98rem, 1.35vw, 1.18rem);
@@ -521,15 +532,16 @@
   <div class="grain" aria-hidden="true"></div>
 
   <header>
-    <a href="#start" class="brand" aria-label="Ilya Lonskyi — Zum Anfang">
+    <a href="#start" class="brand" aria-label="Ilya Lonskiy — Zum Anfang">
       <span class="brand-mark">IL</span>
-      <span style="font-size:13px; font-weight:600; letter-spacing:-0.01em;">Ilya Lonskyi</span>
+      <span style="font-size:13px; font-weight:600; letter-spacing:-0.01em;">Ilya Lonskiy</span>
     </a>
     <div class="telemetry">
       <span class="pulse-dot"></span>
       <span id="tel-mode">00 · ANALOG CARRIER · 14.2 MHz</span>
     </div>
     <div class="hdr-right">
+      <button id="btn-sound" class="pill-btn" type="button" aria-pressed="false">Sound: OFF</button>
       <button id="btn-json" class="pill-btn" type="button">{ JSON }</button>
       <a href="#kontakt" class="pill-btn">Kontakt</a>
     </div>
@@ -552,7 +564,7 @@
   <main>
     <section id="start">
       <div class="col reveal in">
-        <div class="eyebrow">Ilya Lonskyi · KI-Integrator · Tübingen</div>
+        <div class="eyebrow">Ilya Lonskiy · KI-Integrator · Tübingen</div>
         <h1>Vom Signal<br>zum System.</h1>
         <p class="lead">
           Ich verbinde <strong>Ingenieur-Fundament aus der Radiotechnik</strong> mit moderner KI-Integration —
@@ -681,7 +693,7 @@
       </div>
 
       <footer>
-        <span>Ilya Lonskyi · Tübingen · Prototyp «Signal → System»</span>
+        <span>Ilya Lonskiy · Tübingen · Prototyp «Signal → System»</span>
         <div>
           <a href="#kontakt" onclick="event.preventDefault(); alert('Impressum (§ 5 DDG) wird vor Veröffentlichung ergänzt.');">Impressum</a>
           <a href="#kontakt" onclick="event.preventDefault(); alert('Datenschutz: 100% lokal, keine externen Tracker oder Google Fonts.');">Datenschutz</a>
@@ -694,7 +706,7 @@
   <div id="json-drawer" class="json-drawer" aria-hidden="true">
     <div class="json-box" role="dialog" aria-label="JSON API Lebenslauf">
       <div class="json-bar">
-        <span><b style="color:var(--amber)">200 OK</b> · GET /api/v1/ilya-lonskyi.json</span>
+        <span><b style="color:var(--amber)">200 OK</b> · GET /api/v1/ilya-lonskiy.json</span>
         <div style="display:flex; gap:8px;">
           <button id="btn-copy-json" class="pill-btn" type="button">Kopieren</button>
           <button id="btn-close-json" class="pill-btn" type="button">Esc ✕</button>
@@ -712,6 +724,156 @@
     const railLinks = [...document.querySelectorAll('.rail a')];
     const sections = [...document.querySelectorAll('main > section')];
 
+    // ---------- Procedural Web Audio Engine (3-Layer Scroll Soundscape, OFF by default) ----------
+    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, lastSectionIdx = 0, nextPcbTick = 0;
+    const btnSound = document.getElementById('btn-sound');
+    const NODE_FREQ = {
+      'Python': 392, 'FastAPI': 440, 'n8n': 493.88, 'RAG': 523.25,
+      'Qdrant': 587.33, 'Embeddings': 659.25, 'KlarBrief AI': 698.46,
+      'DSGVO': 783.99, 'Radiotechnik': 329.63
+    };
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+
+      // Layer 1: Warm CRT bench-instrument hum (active ONLY on green CRT sections)
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const osc3 = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
+      humGain = audioCtx.createGain();
+      osc1.type = 'sine'; osc1.frequency.value = 100;
+      osc2.type = 'triangle'; osc2.frequency.value = 150;
+      osc3.type = 'sine'; osc3.frequency.value = 200;
+      flt.type = 'lowpass'; flt.frequency.value = 340;
+      humGain.gain.value = 0.0001;
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.35;
+      const g3 = audioCtx.createGain(); g3.gain.value = 0.18;
+      osc1.connect(flt);
+      osc2.connect(g2); g2.connect(flt);
+      osc3.connect(g3); g3.connect(flt);
+      flt.connect(humGain); humGain.connect(audioCtx.destination);
+      osc1.start(); osc2.start(); osc3.start();
+
+      // Layer 3: Spatial Air-Sweep for 3D Orbit Dragging (silent when still, swells cleanly when spinning!)
+      const nLen = audioCtx.sampleRate * 2;
+      const nBuf = audioCtx.createBuffer(1, nLen, audioCtx.sampleRate);
+      const nData = nBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
+      const nSrc = audioCtx.createBufferSource();
+      nSrc.buffer = nBuf;
+      nSrc.loop = true;
+      spinFlt = audioCtx.createBiquadFilter();
+      spinFlt.type = 'bandpass';
+      spinFlt.frequency.value = 600;
+      spinFlt.Q.value = 3.2;
+      spinGain = audioCtx.createGain();
+      spinGain.gain.value = 0.0001;
+      nSrc.connect(spinFlt);
+      spinFlt.connect(spinGain);
+      spinGain.connect(audioCtx.destination);
+      nSrc.start();
+    }
+
+    function playSynapse(vol = 0.04) {
+      if (!soundOn || !audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1174.66];
+      const f = notes[Math.floor(Math.random() * notes.length)];
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.7);
+    }
+
+    function playDataTick(vol = 0.045) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      const f = 820 + Math.random() * 560;
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.018);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.026);
+    }
+
+    function playRelay(pitch = 1600, vol = 0.16) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.026), audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.32));
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = pitch; bp.Q.value = 1.8;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+      src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+      src.start(t);
+
+      const th = audioCtx.createOscillator();
+      const tg = audioCtx.createGain();
+      th.type = 'sine';
+      th.frequency.setValueAtTime(240, t);
+      th.frequency.exponentialRampToValueAtTime(85, t + 0.032);
+      tg.gain.setValueAtTime(vol * 0.75, t);
+      tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
+      th.connect(tg); tg.connect(audioCtx.destination);
+      th.start(t); th.stop(t + 0.04);
+    }
+
+    function playPing(freq = 523.25, vol = 0.12) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.26);
+    }
+
+    function setSound(on) {
+      if (on) initAudio();
+      soundOn = on && !!audioCtx;
+      if (audioCtx && audioCtx.state === 'suspended' && soundOn) audioCtx.resume();
+      if (!soundOn && audioCtx) {
+        const t = audioCtx.currentTime;
+        if (humGain) humGain.gain.setTargetAtTime(0.0001, t, 0.06);
+        if (spinGain) spinGain.gain.setTargetAtTime(0.0001, t, 0.06);
+      }
+      btnSound.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+      btnSound.setAttribute('aria-pressed', String(soundOn));
+      btnSound.classList.toggle('active', soundOn);
+      if (soundOn) playRelay(1900, 0.18);
+    }
+
+    btnSound.addEventListener('click', () => setSound(!soundOn));
+    document.addEventListener('visibilitychange', () => {
+      if (audioCtx && soundOn && document.hidden) {
+        const t = audioCtx.currentTime;
+        if (humGain) humGain.gain.setTargetAtTime(0.0001, t, 0.06);
+        if (spinGain) spinGain.gain.setTargetAtTime(0.0001, t, 0.06);
+      }
+    });
+
     // ---------- Color Mode Switch (CRT -> KI Transition vs Full CRT Phosphor Green) ----------
     let fullCRT = false;
     const btnHybrid = document.getElementById('mode-hybrid');
@@ -722,13 +884,14 @@
       btnCrt.classList.toggle('on', crtOnly);
       ctx.fillStyle = '#080b0a';
       ctx.fillRect(0, 0, W, H);
+      playRelay(1500, 0.15);
     }
     btnHybrid.addEventListener('click', () => setColorMode(false));
     btnCrt.addEventListener('click', () => setColorMode(true));
 
     // ---------- JSON API Overlay ----------
     const CV_DATA = {
-      name: "Ilya Lonskyi",
+      name: "Ilya Lonskiy",
       role: "KI-Integrator · Automatisierung & API-Systeme",
       location: "Tübingen, Baden-Württemberg",
       target_sectors: ["Öffentlicher Dienst (TV-L / TVöD)", "IT-Mittelstand"],
@@ -757,6 +920,7 @@
       drawer.classList.toggle('open', open);
       drawer.setAttribute('aria-hidden', String(!open));
       btnJson.classList.toggle('active', open);
+      playRelay(open ? 1850 : 1250, 0.14);
     }
     btnJson.addEventListener('click', () => toggleJson(!drawer.classList.contains('open')));
     document.getElementById('btn-close-json').addEventListener('click', () => toggleJson(false));
@@ -835,6 +999,8 @@
         chip.classList.add('on');
         ragInput.value = chip.textContent;
         runLiveRag(chip.dataset.q);
+        playRelay(1700, 0.14);
+        playPing(560, 0.10);
       });
     });
     ragInput.addEventListener('input', () => {
@@ -891,6 +1057,8 @@
       ragStat.textContent = '● KNOTEN AKTIV';
       ragOut.innerHTML = `<strong>${label}:</strong> ${desc}<div class="score-line">Verbundene Knoten: ${[...activeRagNodes].join(' · ')}</div>`;
       pulses.push({ x: sx, y: sy, r: 6, a: 0.95 });
+      playRelay(1900, 0.13);
+      playPing(NODE_FREQ[label] || 523.25, 0.13);
     }
 
     function endDrag() {
@@ -947,6 +1115,7 @@
         document.body.style.cursor = 'grabbing';
       } else {
         pulses.push({ x: e.clientX, y: e.clientY, r: 4, a: 0.72 });
+        playPing(280 + (1 - e.clientY / H) * 340, 0.09);
       }
     });
 
@@ -984,18 +1153,33 @@
       { label: 'Radiotechnik', x: -0.58, y: 0.08, z: -0.20 }
     ];
 
-    const CLOUD = [];
-    for (let i = 0; i < 175; i++) {
+    const N_PARTICLES = 220;
+    const PARTICLES = [];
+    for (let i = 0; i < N_PARTICLES; i++) {
       const u = Math.random(), v = Math.random();
       const theta = u * Math.PI * 2;
       const phi = Math.acos(2 * v - 1);
-      const rad = 0.28 + Math.pow(Math.random(), 0.7) * 0.70;
-      CLOUD.push({
-        x: rad * Math.sin(phi) * Math.cos(theta),
-        y: rad * Math.sin(phi) * Math.sin(theta) * 0.78,
-        z: rad * Math.cos(phi),
-        s: 0.9 + Math.random() * 1.5,
-        amber: Math.random() < 0.22
+      const rad = 0.26 + Math.pow(Math.random(), 0.7) * 0.72;
+      PARTICLES.push({
+        i,
+        nx: i / (N_PARTICLES - 1),
+        // 3D sphere coordinates
+        sx3: rad * Math.sin(phi) * Math.cos(theta),
+        sy3: rad * Math.sin(phi) * Math.sin(theta) * 0.78,
+        sz3: rad * Math.cos(phi),
+        // Spectrum column (22 columns x 10 quanta)
+        col: i % 22,
+        row: Math.floor(i / 22),
+        // PCB trace assignment
+        trace: i % 6,
+        phase: (i * 0.073) % 1,
+        speed: 0.08 + (i % 5) * 0.025,
+        // Current smoothed screen coords
+        px: W * (i / (N_PARTICLES - 1)),
+        py: H * 0.44,
+        lag: 4.5 + (i % 9) * 0.65,
+        size: 1.05 + (i % 4) * 0.38,
+        bright: i % 4 === 0
       });
     }
 
@@ -1022,16 +1206,38 @@
         '04 · PRODUCTION CASES · RAG',
         '05 · CARRIER LOCK · TÜBINGEN'
       ];
+      if (idx !== lastSectionIdx) {
+        lastSectionIdx = idx;
+        playRelay(1100 + idx * 140, 0.11);
+      }
       telMode.textContent = labels[idx];
     }
 
-    let last = performance.now(), time = 0;
+    let last = performance.now(), time = 0, prevScrollY = scrollY, syncVel = 0;
 
     function frame(now) {
       requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!reduced) time += dt;
+
+      // CRT horizontal-sync micro-shift on fast scroll (snaps cleanly back to 0)
+      const rawDy = scrollY - prevScrollY;
+      prevScrollY = scrollY;
+      if (!reduced) {
+        const targetVel = clamp(rawDy / Math.max(dt * 1200, 1), -1, 1);
+        syncVel += (targetVel - syncVel) * (1 - Math.exp(-dt * 14));
+        if (Math.abs(rawDy) < 0.5) syncVel *= Math.exp(-dt * 11);
+        const mag = Math.abs(syncVel);
+        const jitter = mag > 0.03 ? (Math.sin(now * 0.08) * 1.4) : 0;
+        const pxShift = mag > 0.02 ? (syncVel * 9.5 + jitter) : 0;
+        const alpha = mag > 0.02 ? clamp(mag * 0.72, 0, 0.65) : 0;
+        const skew = mag > 0.02 ? clamp(syncVel * -3.2, -3.5, 3.5) : 0;
+        const ds = document.documentElement.style;
+        ds.setProperty('--sync-x', pxShift.toFixed(2) + 'px');
+        ds.setProperty('--sync-a', alpha.toFixed(3));
+        ds.setProperty('--sync-sk', skew.toFixed(2) + 'deg');
+      }
 
       const isMob = W <= 820;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - H);
@@ -1043,7 +1249,7 @@
       updateTelemetry();
 
       // Smooth color arc: P31 CRT Green (Start/Fundament) -> Warm Amber (Systeme/KI/Projekte) -> P31 CRT Green (Kontakt)
-      const mixKI = fullCRT ? 0 : bell(0.26, 0.48, 0.84, 0.94, scrollP);
+      const mixKI = fullCRT ? 0 : bell(0.44, 0.58, 0.86, 0.94, scrollP);
       const aR = Math.round(54 + (233 - 54) * mixKI);
       const aG = Math.round(245 + (141 - 245) * mixKI);
       const aB = Math.round(136 + (60 - 136) * mixKI);
@@ -1064,12 +1270,32 @@
       ctx.fillStyle = reduced ? `rgba(${bgRGB}, 1)` : `rgba(${bgRGB}, 0.22)`;
       ctx.fillRect(0, 0, W, H);
 
-      const wWave  = 1 - smooth(0.15, 0.32, scrollP);
-      const wSpec  = bell(0.10, 0.22, 0.34, 0.46, scrollP);
-      const wPcb   = bell(0.32, 0.44, 0.56, 0.68, scrollP);
-      const wCloud = bell(0.54, 0.66, 0.84, 0.94, scrollP);
-      const wCalm  = smooth(0.84, 0.95, scrollP);
-      const wCRT   = fullCRT ? 1 : (1 - smooth(0.28, 0.44, scrollP));
+      const wWave  = 1 - smooth(0.09, 0.18, scrollP);
+      const wSpec  = bell(0.09, 0.17, 0.45, 0.54, scrollP);
+      const wPcb   = bell(0.45, 0.54, 0.65, 0.74, scrollP);
+      const wCloud = bell(0.65, 0.74, 0.87, 0.94, scrollP);
+      const wCalm  = smooth(0.87, 0.95, scrollP);
+      const wCRT   = fullCRT ? 1 : (1 - smooth(0.44, 0.54, scrollP));
+
+      // Adaptive 3-layer soundscape synchronized to visual acts
+      if (soundOn && audioCtx && !document.hidden) {
+        const tAud = audioCtx.currentTime;
+        const crtAudioW = clamp(wWave + wSpec + wCalm);
+        if (humGain) humGain.gain.setTargetAtTime(0.0001 + crtAudioW * 0.052, tAud, 0.12);
+
+        // Layer 2: Data bus ticks on PCB traces
+        if (wPcb > 0.35 && now > nextPcbTick) {
+          playDataTick(0.045 * wPcb);
+          nextPcbTick = now + 180 + Math.random() * 240;
+        }
+
+        // Layer 3: 3D Vector Cloud — completely silent until user spins or clicks a node
+        if (spinGain && spinFlt) {
+          const spinVel = wCloud > 0.2 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
+          spinGain.gain.setTargetAtTime(0.0001 + spinVel * 0.14 * wCloud, tAud, 0.05);
+          spinFlt.frequency.setTargetAtTime(420 + spinVel * 1450, tAud, 0.05);
+        }
+      }
 
       // Subtle background grid + Authentic CRT Oscilloscope Graticule (10x8 divisions + 0.2 axis ticks)
       if (wCRT > 0.02) {
@@ -1136,148 +1362,205 @@
       const cx = isMob ? W * 0.5 : W * 0.68;
       const cy = isMob ? H * 0.30 : H * 0.5;
 
-      // ACT 0: Authentic CRT Analog Beam (outer phosphor bloom + bright hot core)
-      if (wWave > 0.01) {
+      // ---------- UNIFIED 220-PARTICLE CONTINUOUS MORPHING ENGINE ----------
+      // Compute 3D orbit matrices (active in Act 3)
+      if (!orbit.dragging && !reduced) {
+        orbit.rotY += dt * 0.14 + orbit.vx;
+        orbit.rotX = clamp(orbit.rotX + orbit.vy, -1.1, 1.1);
+        orbit.vx *= Math.exp(-dt * 4.5);
+        orbit.vy *= Math.exp(-dt * 4.5);
+      }
+      const scale3D = Math.min(W, H) * (isMob ? 0.32 : 0.36);
+      cloudBounds = { cx, cy, r: scale3D * 1.15 };
+      const cosY = Math.cos(orbit.rotY), sinY = Math.sin(orbit.rotY);
+      const cosX = Math.cos(orbit.rotX), sinX = Math.sin(orbit.rotX);
+
+      function project(x0, y0, z0) {
+        let x = x0 * cosY - z0 * sinY;
+        let z = x0 * sinY + z0 * cosY;
+        let y = y0 * cosX - z * sinX;
+        z = y0 * sinX + z * cosX;
+        const persp = 2.4 / (2.4 - z * 0.85);
+        return { sx: cx + x * scale3D * persp, sy: cy + y * scale3D * persp, z, persp };
+      }
+
+      // Faint structural guides behind the unified particle swarm
+      // Guide 0: CRT Wave beam core
+      if (wWave > 0.02) {
         const baseY0 = H * (isMob ? 0.30 : 0.44);
-        // Secondary faint harmonic trace (CH2)
         ctx.beginPath();
-        ctx.lineWidth = 1.1;
-        ctx.strokeStyle = `rgba(${ambRGB}, ${0.26 * wWave})`;
-        for (let x = 0; x <= W; x += 4) {
+        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = `rgba(${ambRGB}, ${0.22 * wWave})`;
+        for (let x = 0; x <= W; x += 5) {
           const nx = x / W;
-          const env = Math.sin(nx * Math.PI);
-          const y = baseY0 + 28 + Math.sin(nx * 16 + time * 1.15) * 26 * env;
+          const y = baseY0 + 28 + Math.sin(nx * 16 + time * 1.15) * 24 * Math.sin(nx * Math.PI);
           if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
 
-        // Primary CH1 phosphor beam (glow pass + crisp hot-core pass)
-        for (let pass = 0; pass < 2; pass++) {
-          ctx.beginPath();
-          ctx.lineWidth = pass === 0 ? 3.2 : 1.3;
-          ctx.strokeStyle = pass === 0 ? `rgba(${ambRGB}, ${0.85 * wWave})` : `rgba(${coreRGB}, ${0.95 * wWave})`;
-          ctx.shadowColor = `rgba(${ambRGB}, 0.9)`;
-          ctx.shadowBlur = pass === 0 ? 18 : 6;
-          for (let x = 0; x <= W; x += 3) {
-            const nx = x / W;
-            const env = Math.sin(nx * Math.PI);
-            const distM = Math.hypot(x - mouse.x, baseY0 - mouse.y);
-            const pull = mouse.active ? Math.exp(-distM * distM / 38000) * (mouse.y - baseY0) * 0.42 : 0;
-            const freq = isMob ? 8.5 : 10.5;
-            const amp = (isMob ? 42 : 58) * env;
-            const y = baseY0
-              + Math.sin(nx * freq - time * 1.55) * amp
-              + Math.sin(nx * freq * 2.1 + time * 1.1) * (amp * 0.24)
-              + pull;
-            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
+        ctx.beginPath();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = `rgba(${ambRGB}, ${0.52 * wWave})`;
+        ctx.shadowColor = `rgba(${ambRGB}, 0.85)`;
+        ctx.shadowBlur = 12;
+        for (let x = 0; x <= W; x += 4) {
+          const nx = x / W;
+          const env = Math.sin(nx * Math.PI);
+          const distM = Math.hypot(x - mouse.x, baseY0 - mouse.y);
+          const pull = mouse.active ? Math.exp(-distM * distM / 38000) * (mouse.y - baseY0) * 0.42 : 0;
+          const freq = isMob ? 8.5 : 10.5;
+          const amp = (isMob ? 42 : 58) * env;
+          const y = baseY0 + Math.sin(nx * freq - time * 1.55) * amp + Math.sin(nx * freq * 2.1 + time * 1.1) * (amp * 0.24) + pull;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
+        ctx.stroke();
         ctx.shadowBlur = 0;
       }
 
-      // ACT 1: Fourier Spectrum
-      if (wSpec > 0.01) {
-        const bars = isMob ? 26 : 42;
-        const startX = isMob ? W * 0.08 : W * 0.44;
-        const spanW = isMob ? W * 0.84 : W * 0.48;
-        const baseY = isMob ? H * 0.32 : H * 0.62;
-        const maxH = isMob ? 84 : 120;
-        for (let i = 0; i < bars; i++) {
-          const t = i / (bars - 1);
-          const x = startX + t * spanW;
-          const dist = Math.abs(x - mouse.x);
-          const boost = mouse.active ? Math.exp(-dist * dist / 16000) * 75 : 0;
-          const h = (18 + Math.abs(Math.sin(t * 7.5 - time * 1.8)) * maxH * Math.sin(t * Math.PI)
-                  + Math.abs(Math.cos(t * 19 + time * 2.4)) * 24 + boost) * wSpec;
-          ctx.strokeStyle = i % 5 === 0
-            ? `rgba(${ambRGB}, ${(isMob ? 0.72 : 0.88) * wSpec})`
-            : `rgba(${inkRGB}, ${(isMob ? 0.16 : 0.28) * wSpec})`;
-          ctx.lineWidth = i % 5 === 0 ? 2 : 1;
-          ctx.beginPath(); ctx.moveTo(x, baseY); ctx.lineTo(x, baseY - h); ctx.stroke();
-          if (i % 5 === 0) {
-            ctx.fillStyle = `rgba(${ambRGB}, ${0.9 * wSpec})`;
-            ctx.beginPath(); ctx.arc(x, baseY - h, 2.8, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-      }
-
-      // ACT 2: PCB Traces & Packets
-      if (wPcb > 0.01) {
-        const xOff = isMob ? -W * 0.26 : 0;
-        const xScale = isMob ? 1.32 : 1.0;
+      // Guide 2: Faint PCB traces
+      const pcbXOff = isMob ? -W * 0.26 : 0;
+      const pcbXScale = isMob ? 1.32 : 1.0;
+      if (wPcb > 0.02) {
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         TRACES.forEach(pts => {
           ctx.beginPath();
-          ctx.strokeStyle = `rgba(${inkRGB}, ${(isMob ? 0.13 : 0.2) * wPcb})`;
+          ctx.strokeStyle = `rgba(${inkRGB}, ${(isMob ? 0.13 : 0.20) * wPcb})`;
           ctx.lineWidth = 1.4;
           pts.forEach((pt, idx) => {
-            const px = pt[0] * W * xScale + xOff, py = pt[1] * H;
+            const px = pt[0] * W * pcbXScale + pcbXOff, py = pt[1] * H;
             if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           });
           ctx.stroke();
           pts.forEach((pt, idx) => {
             if (idx === 0 || idx === pts.length - 1) {
-              const px = pt[0] * W * xScale + xOff, py = pt[1] * H;
+              const px = pt[0] * W * pcbXScale + pcbXOff, py = pt[1] * H;
               ctx.fillStyle = `rgba(${ambRGB}, ${0.72 * wPcb})`;
               ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
             }
           });
         });
-        PACKETS.forEach(pk => {
-          if (!reduced) pk.t = (pk.t + dt * pk.speed) % 1;
-          const pts = TRACES[pk.trace];
-          const segs = pts.length - 1;
-          const f = pk.t * segs;
-          const i = Math.min(segs - 1, Math.floor(f));
-          const u = f - i;
-          const px = (pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u) * W * xScale + xOff;
-          const py = (pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u) * H;
-          ctx.shadowColor = `rgba(${ambRGB}, 0.9)`; ctx.shadowBlur = 12;
-          ctx.fillStyle = `rgba(${coreRGB}, ${0.95 * wPcb})`;
-          ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill();
-          ctx.shadowBlur = 0;
-        });
       }
 
-      // ACT 3: 3D Vector Cloud driven by Drag-to-Orbit + Clickable Nodes + Live RAG!
+      // Normalize weights so all 220 particles always sum cleanly across the 5 formations
+      const wSum = Math.max(0.001, wWave + wSpec + wPcb + wCloud + wCalm);
+      const nw0 = wWave / wSum, nw1 = wSpec / wSum, nw2 = wPcb / wSum, nw3 = wCloud / wSum, nw4 = wCalm / wSum;
+
+      const baseY0 = H * (isMob ? 0.30 : 0.44);
+      const specStartX = isMob ? W * 0.08 : W * 0.44;
+      const specSpanW  = isMob ? W * 0.84 : W * 0.48;
+      const specBaseY  = isMob ? H * 0.34 : H * 0.64;
+      const specMaxH   = isMob ? 95 : 155;
+      const calmY0     = isMob ? H * 0.22 : H * 0.52;
+      const calmPulseX = ((time * 0.22) % 1) * W;
+
+      // Guide 1: Crisp faint vertical stems for the 22 Fourier spectrum columns
+      if (wSpec > 0.02) {
+        ctx.strokeStyle = `rgba(${ambRGB}, ${0.22 * wSpec})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let c = 0; c < 22; c++) {
+          const ct = c / 21;
+          const sx = specStartX + ct * specSpanW;
+          const sDist = Math.abs(sx - mouse.x);
+          const sBoost = mouse.active ? Math.exp(-sDist * sDist / 16000) * 70 : 0;
+          const colH = 26 + Math.abs(Math.sin(ct * 7.5 - time * 1.8)) * specMaxH * Math.sin(ct * Math.PI)
+                     + Math.abs(Math.cos(ct * 19 + time * 2.4)) * 28 + sBoost;
+          ctx.moveTo(sx, specBaseY);
+          ctx.lineTo(sx, specBaseY - colH);
+        }
+        ctx.stroke();
+      }
+
+      // Guide 4: Calm CRT Green Carrier Line — exact same thickness & glow as Guide 0
+      if (wCalm > 0.01) {
+        const y0 = isMob ? H * 0.22 : H * 0.52;
+        const pulseX = ((time * 0.22) % 1) * W;
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(54, 245, 136, ${0.52 * wCalm})`;
+        ctx.lineWidth = 1.4;
+        ctx.shadowColor = 'rgba(54, 245, 136, 0.85)';
+        ctx.shadowBlur = 12;
+        for (let x = 0; x <= W; x += 4) {
+          const d = x - pulseX;
+          const blip = Math.exp(-d * d / 650) * Math.sin(d * 0.18) * (isMob ? 24 : 34);
+          const y = y0 + blip;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Update & draw all 220 morphing particles
+      for (let idx = 0; idx < N_PARTICLES; idx++) {
+        const p = PARTICLES[idx];
+
+        // 0: Wave target
+        const wx = p.nx * W;
+        const env0 = Math.sin(p.nx * Math.PI);
+        const distM = Math.hypot(wx - mouse.x, baseY0 - mouse.y);
+        const pull0 = mouse.active ? Math.exp(-distM * distM / 38000) * (mouse.y - baseY0) * 0.42 : 0;
+        const freq0 = isMob ? 8.5 : 10.5;
+        const amp0 = (isMob ? 42 : 58) * env0;
+        const wy = baseY0 + Math.sin(p.nx * freq0 - time * 1.55) * amp0 + Math.sin(p.nx * freq0 * 2.1 + time * 1.1) * (amp0 * 0.24) + pull0;
+
+        // 1: Fourier Spectrum column target (22 columns x 10 quanta)
+        const ct = p.col / 21;
+        const sx = specStartX + ct * specSpanW;
+        const sDist = Math.abs(sx - mouse.x);
+        const sBoost = mouse.active ? Math.exp(-sDist * sDist / 16000) * 70 : 0;
+        const colH = 26 + Math.abs(Math.sin(ct * 7.5 - time * 1.8)) * specMaxH * Math.sin(ct * Math.PI)
+                   + Math.abs(Math.cos(ct * 19 + time * 2.4)) * 28 + sBoost;
+        const sy = specBaseY - (p.row / 9) * colH;
+
+        // 2: PCB Trace flowing electron target
+        const tr = TRACES[p.trace];
+        const segs = tr.length - 1;
+        const tFlow = (p.phase + (reduced ? 0 : time * p.speed)) % 1;
+        const fSeg = tFlow * segs;
+        const sIdx = Math.min(segs - 1, Math.floor(fSeg));
+        const uSeg = fSeg - sIdx;
+        const px2 = (tr[sIdx][0] + (tr[sIdx + 1][0] - tr[sIdx][0]) * uSeg) * W * pcbXScale + pcbXOff;
+        const py2 = (tr[sIdx][1] + (tr[sIdx + 1][1] - tr[sIdx][1]) * uSeg) * H;
+
+        // 3: 3D Vector Embedding Cloud target
+        const p3 = project(p.sx3, p.sy3, p.sz3);
+
+        // 4: Calm Final Carrier Line target
+        const cx4 = p.nx * W;
+        const d4 = cx4 - calmPulseX;
+        const cy4 = calmY0 + Math.exp(-d4 * d4 / 650) * Math.sin(d4 * 0.18) * (isMob ? 24 : 34);
+
+        // Weighted continuous morph target
+        const tx = wx * nw0 + sx * nw1 + px2 * nw2 + p3.sx * nw3 + cx4 * nw4;
+        const ty = wy * nw0 + sy * nw1 + py2 * nw2 + p3.sy * nw3 + cy4 * nw4;
+
+        // Lock particles cleanly into the CRT beam in Act 0 & Act 4 (no lagging dots),
+        // then release individual spring streams during scroll transitions & Acts 1-3!
+        const beamLock = Math.max(smooth(0.72, 0.96, nw0), smooth(0.72, 0.96, nw4));
+        const baseK = reduced ? 1 : 1 - Math.exp(-dt * p.lag);
+        const k = baseK + (1 - baseK) * beamLock;
+        p.px += (tx - p.px) * k;
+        p.py += (ty - p.py) * k;
+
+        const depthAlpha = nw3 > 0.2 ? clamp((p3.z + 1.2) / 2.2) : 1;
+        const alpha = (p.bright ? 0.95 : 0.62) * (0.35 + 0.65 * depthAlpha);
+        const rad = p.size * (nw3 > 0.2 ? p3.persp : 1) * (nw2 > 0.4 && p.bright ? 1.45 : 1) * (beamLock > 0.5 && p.bright ? 1.25 : 1);
+
+        ctx.fillStyle = p.bright ? `rgba(${coreRGB}, ${alpha})` : `rgba(${ambRGB}, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Guide 3: Interactive 3D Semantic Anchor Nodes & RAG Filaments
       currentCloudWeight = wCloud;
       if (wCloud > 0.01) {
-        if (!orbit.dragging && !reduced) {
-          orbit.rotY += dt * 0.14 + orbit.vx;
-          orbit.rotX = clamp(orbit.rotX + orbit.vy, -1.1, 1.1);
-          orbit.vx *= Math.exp(-dt * 4.5);
-          orbit.vy *= Math.exp(-dt * 4.5);
-        }
-        const scale = Math.min(W, H) * (isMob ? 0.32 : 0.36);
-        cloudBounds = { cx, cy, r: scale * 1.15 };
-        const rotY = orbit.rotY;
-        const rotX = orbit.rotX;
-        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-
-        function project(pt) {
-          let x = pt.x * cosY - pt.z * sinY;
-          let z = pt.x * sinY + pt.z * cosY;
-          let y = pt.y * cosX - z * sinX;
-          z = pt.y * sinX + z * cosX;
-          const persp = 2.4 / (2.4 - z * 0.85);
-          return { sx: cx + x * scale * persp, sy: cy + y * scale * persp, z, persp };
-        }
-
-        CLOUD.forEach(pt => {
-          const p3 = project(pt);
-          const alpha = clamp((p3.z + 1.2) / 2.2) * (pt.amber ? 0.62 : 0.28) * wCloud;
-          ctx.fillStyle = pt.amber ? `rgba(${ambRGB}, ${alpha})` : `rgba(${inkRGB}, ${alpha})`;
-          ctx.beginPath(); ctx.arc(p3.sx, p3.sy, pt.s * p3.persp, 0, Math.PI * 2); ctx.fill();
-        });
-
-        const projAnchors = ANCHORS.map(a => ({ ...a, ...project(a), ragHit: activeRagNodes.has(a.label) }));
+        const projAnchors = ANCHORS.map(a => ({ ...a, ...project(a.x, a.y, a.z), ragHit: activeRagNodes.has(a.label) }));
         lastProjectedAnchors = projAnchors;
-        let hoverIdx = -1, bestD = 36;
+        let hoverIdx = -1, bestD = 42;
         if (mouse.active) {
           projAnchors.forEach((a, i) => {
-            const d = Math.hypot(a.sx - mouse.x, a.sy - mouse.y);
+            const d = Math.min(Math.hypot(a.sx - mouse.x, a.sy - mouse.y), Math.hypot((a.sx + 38) - mouse.x, a.sy - mouse.y));
             if (d < bestD) { bestD = d; hoverIdx = i; }
           });
         }
@@ -1306,9 +1589,7 @@
             ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.arc(a.sx, a.sy, 12, 0, Math.PI * 2); ctx.stroke();
           }
-          ctx.fillStyle = hot
-            ? `rgba(${coreRGB}, ${wCloud})`
-            : `rgba(${ambRGB}, ${0.58 * wCloud})`;
+          ctx.fillStyle = hot ? `rgba(${coreRGB}, ${wCloud})` : `rgba(${ambRGB}, ${0.58 * wCloud})`;
           if (hot) { ctx.shadowColor = `rgba(${ambRGB}, 0.9)`; ctx.shadowBlur = 14; }
           ctx.beginPath(); ctx.arc(a.sx, a.sy, isHover ? 6 : (hot ? 5.0 : 3.0 * a.persp), 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0;
@@ -1319,29 +1600,6 @@
         });
       } else {
         lastProjectedAnchors = [];
-      }
-
-      // ACT 4: Calm CRT Green Carrier Pulse (outer bloom + hot core)
-      if (wCalm > 0.01) {
-        const y0 = isMob ? H * 0.22 : H * 0.52;
-        const pulseX = ((time * 0.22) % 1) * W;
-        for (let pass = 0; pass < 2; pass++) {
-          ctx.beginPath();
-          ctx.strokeStyle = pass === 0
-            ? `rgba(54, 245, 136, ${0.82 * wCalm})`
-            : `rgba(215, 255, 230, ${0.95 * wCalm})`;
-          ctx.lineWidth = pass === 0 ? 2.8 : 1.1;
-          ctx.shadowColor = 'rgba(54, 245, 136, 0.85)';
-          ctx.shadowBlur = pass === 0 ? 16 : 5;
-          for (let x = 0; x <= W; x += 4) {
-            const d = x - pulseX;
-            const blip = Math.exp(-d * d / 650) * Math.sin(d * 0.18) * (isMob ? 24 : 34);
-            const y = y0 + blip;
-            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
-        ctx.shadowBlur = 0;
       }
 
       for (let i = pulses.length - 1; i >= 0; i--) {
