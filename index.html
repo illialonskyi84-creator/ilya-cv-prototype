@@ -888,18 +888,25 @@
       flt.connect(humGain); humGain.connect(audioCtx.destination);
       osc1.start(); osc2.start(); osc3.start();
 
-      // Layer 3: Spatial Air-Sweep for 3D Orbit Dragging (silent when still, swells cleanly when spinning!)
-      const nLen = audioCtx.sampleRate * 2;
+      // Layer 3: Silky Pink-Noise Airy Space Wash for 3D Vector Cloud (breathes gently in idle, swells when spinning!)
+      const nLen = audioCtx.sampleRate * 3;
       const nBuf = audioCtx.createBuffer(1, nLen, audioCtx.sampleRate);
       const nData = nBuf.getChannelData(0);
-      for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < nLen; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        nData[i] = (b0 + b1 + b2 + w * 0.015) * 1.6;
+      }
       const nSrc = audioCtx.createBufferSource();
       nSrc.buffer = nBuf;
       nSrc.loop = true;
       spinFlt = audioCtx.createBiquadFilter();
       spinFlt.type = 'bandpass';
-      spinFlt.frequency.value = 600;
-      spinFlt.Q.value = 3.2;
+      spinFlt.frequency.value = 780;
+      spinFlt.Q.value = 2.4;
       spinGain = audioCtx.createGain();
       spinGain.gain.value = 0.0001;
       nSrc.connect(spinFlt);
@@ -1476,11 +1483,13 @@
           nextPcbTick = now + 180 + Math.random() * 240;
         }
 
-        // Layer 3: 3D Vector Cloud — silent until user spins or hovers/clicks a node
+        // Layer 3: 3D Vector Cloud — airy breathing pink-noise space wash + tactile swell on orbit spin
         if (spinGain && spinFlt) {
-          const spinVel = wCloud > 0.2 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
-          spinGain.gain.setTargetAtTime(0.0001 + spinVel * 0.14 * wCloud, tAud, 0.05);
-          spinFlt.frequency.setTargetAtTime(420 + spinVel * 1450, tAud, 0.05);
+          const spinVel = wCloud > 0.1 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
+          const breath = 0.5 + 0.5 * Math.sin(time * 0.55);
+          const baseAir = (0.045 + 0.022 * breath) * wCloud;
+          spinGain.gain.setTargetAtTime(0.0001 + baseAir + spinVel * 0.14 * wCloud, tAud, 0.08);
+          spinFlt.frequency.setTargetAtTime(620 + breath * 380 + spinVel * 1150, tAud, 0.08);
         }
       }
 
