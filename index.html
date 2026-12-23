@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,17 +12,22 @@
   <meta property="og:description" content="Vom Funksignal zur KI-Integration: Prototyp des interaktiven Lebenslaufs (Tübingen).">
   <style>
     :root {
-      --bg: #0c0d0f;
-      --ink: #efede8;
-      --muted: #9b9991;
-      --dim: #4c4b47;
-      --amber: #e98d3c;
-      --line: rgba(239, 237, 232, 0.13);
+      --bg: #080b0a;
+      --bg-rgb: 8, 11, 10;
+      --ink: #eef2ee;
+      --ink-rgb: 238, 242, 238;
+      --muted: #8e9891;
+      --dim: #444d47;
+      --amber: #36f588;
+      --amber-rgb: 54, 245, 136;
+      --line: rgba(238, 242, 238, 0.13);
+      --panel: rgba(10, 15, 13, 0.90);
+      --shadow-txt: 0 4px 22px rgba(8, 11, 10, 0.94);
       --pad-x: clamp(22px, 7vw, 112px);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); transition: background 0.35s, color 0.35s; }
     body {
       background: var(--bg);
       color: var(--ink);
@@ -50,13 +55,14 @@
       opacity: 0.055;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
+    html[data-theme="paper"] .grain { opacity: 0.085; }
 
     .vignette {
       position: fixed;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: radial-gradient(circle at 60% 45%, transparent 32%, rgba(8, 9, 11, 0.76) 100%);
+      background: radial-gradient(circle at 60% 45%, transparent 32%, rgba(var(--bg-rgb), 0.72) 100%);
     }
 
     header {
@@ -64,13 +70,14 @@
       top: 0;
       left: 0;
       right: 0;
-      z-index: 20;
+      z-index: 25;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       padding: max(16px, env(safe-area-inset-top)) var(--pad-x) 16px;
       pointer-events: none;
-      background: linear-gradient(to bottom, rgba(12, 13, 15, 0.9) 0%, rgba(12, 13, 15, 0) 100%);
+      background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0.92) 0%, rgba(var(--bg-rgb), 0) 100%);
     }
     header > * { pointer-events: auto; }
 
@@ -84,7 +91,7 @@
     .brand-mark {
       width: 34px;
       height: 34px;
-      border: 1px solid rgba(239, 237, 232, 0.25);
+      border: 1px solid rgba(var(--ink-rgb), 0.25);
       border-radius: 50%;
       display: grid;
       place-items: center;
@@ -116,19 +123,66 @@
     }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    .nav-cta {
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 12px;
+      font-size: 11px;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--ink);
+      background: rgba(var(--bg-rgb), 0.55);
+      backdrop-filter: blur(8px);
       text-decoration: none;
-      padding: 8px 16px;
-      border: 1px solid rgba(239, 237, 232, 0.22);
+      padding: 7px 13px;
+      border: 1px solid rgba(var(--ink-rgb), 0.22);
       border-radius: 999px;
-      transition: border-color 0.25s, background 0.25s, color 0.25s;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
     }
-    .nav-cta:hover { border-color: var(--amber); background: var(--amber); color: #0c0d0f; }
+    .pill-btn:hover, .pill-btn.active {
+      border-color: var(--amber);
+      background: var(--amber);
+      color: #0c0d0f;
+    }
+    html[data-theme="paper"] .pill-btn:hover,
+    html[data-theme="paper"] .pill-btn.active { color: #ffffff; }
+
+    /* Bottom-right minimal material switcher */
+    .material-switch {
+      position: fixed;
+      right: clamp(16px, 2.6vw, 36px);
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 25;
+      display: inline-flex;
+      border: 1px solid rgba(var(--ink-rgb), 0.18);
+      border-radius: 999px;
+      background: rgba(var(--bg-rgb), 0.72);
+      backdrop-filter: blur(8px);
+      padding: 3px;
+      gap: 2px;
+    }
+    .material-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .material-switch button.on {
+      background: var(--ink);
+      color: var(--bg);
+    }
 
     .rail {
       position: fixed;
@@ -176,9 +230,9 @@
       position: relative;
     }
     section#start { min-height: 100svh; justify-content: flex-end; padding-bottom: 11svh; }
-    section#kontakt { min-height: 92svh; justify-content: space-between; padding-top: 15svh; padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+    section#kontakt { min-height: 92svh; justify-content: space-between; padding-top: 15svh; padding-bottom: max(54px, env(safe-area-inset-bottom)); }
 
-    .col { max-width: 560px; pointer-events: auto; }
+    .col { max-width: 540px; pointer-events: auto; }
     .col-wide { max-width: 780px; pointer-events: auto; }
 
     .eyebrow {
@@ -200,7 +254,7 @@
       line-height: 0.96;
       letter-spacing: -0.035em;
       margin-bottom: 22px;
-      text-shadow: 0 4px 24px rgba(12, 13, 15, 0.92);
+      text-shadow: var(--shadow-txt);
     }
     h2 {
       font-size: clamp(1.95rem, 4.6vw, 3.8rem);
@@ -208,14 +262,14 @@
       line-height: 1.03;
       letter-spacing: -0.03em;
       margin-bottom: 20px;
-      text-shadow: 0 4px 22px rgba(12, 13, 15, 0.92);
+      text-shadow: var(--shadow-txt);
     }
     .lead {
       font-size: clamp(0.98rem, 1.35vw, 1.18rem);
       color: var(--muted);
       max-width: 48ch;
       line-height: 1.65;
-      text-shadow: 0 2px 14px rgba(12, 13, 15, 0.95);
+      text-shadow: var(--shadow-txt);
     }
     .lead strong { color: var(--ink); font-weight: 500; }
 
@@ -234,17 +288,81 @@
       padding: 15px 0;
       border-bottom: 1px solid var(--line);
       font-size: 14px;
-      text-shadow: 0 2px 12px rgba(12, 13, 15, 0.95);
+      text-shadow: var(--shadow-txt);
     }
-    .fact-k {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
+    .fact-k { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
     .fact-v { color: var(--ink); }
     .fact-v small { display: block; color: var(--muted); margin-top: 3px; font-size: 13px; }
 
+    /* Minimal Live RAG Query Line (linked to 3D graph!) */
+    .rag-live {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .rag-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .rag-chip {
+      border: 1px solid rgba(var(--ink-rgb), 0.2);
+      background: rgba(var(--bg-rgb), 0.55);
+      backdrop-filter: blur(6px);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .rag-chip:hover, .rag-chip.on {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(var(--amber-rgb), 0.12);
+    }
+    .rag-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(var(--ink-rgb), 0.28);
+      padding-bottom: 8px;
+    }
+    .rag-input-row input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+    .rag-input-row input::placeholder { color: var(--muted); }
+    .rag-meta {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+    .rag-out {
+      margin-top: 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 52px;
+      text-shadow: var(--shadow-txt);
+    }
+    .rag-out .score-line {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Editorial Projects */
     .proj-list { margin-top: 28px; border-top: 1px solid var(--line); }
     .proj-item {
       display: grid;
@@ -254,7 +372,7 @@
       padding: 22px 0;
       border-bottom: 1px solid var(--line);
       transition: padding-left 0.3s ease, border-color 0.3s ease;
-      text-shadow: 0 2px 14px rgba(12, 13, 15, 0.95);
+      text-shadow: var(--shadow-txt);
     }
     .proj-item:hover { padding-left: 10px; border-bottom-color: var(--amber); }
     .proj-num { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: var(--amber); }
@@ -283,7 +401,8 @@
       text-decoration: none;
       transition: transform 0.2s, box-shadow 0.2s;
     }
-    .btn-amber:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(233, 141, 60, 0.28); }
+    html[data-theme="paper"] .btn-amber { color: #ffffff; }
+    .btn-amber:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(var(--amber-rgb), 0.32); }
 
     .btn-ghost {
       display: inline-flex;
@@ -291,8 +410,8 @@
       gap: 8px;
       padding: 12px 22px;
       border-radius: 999px;
-      border: 1px solid rgba(239, 237, 232, 0.24);
-      background: rgba(12, 13, 15, 0.55);
+      border: 1px solid rgba(var(--ink-rgb), 0.24);
+      background: rgba(var(--bg-rgb), 0.55);
       color: var(--ink);
       font-size: 14px;
       text-decoration: none;
@@ -332,14 +451,57 @@
     }
     .scroll-hint::after { content: ""; width: 38px; height: 1px; background: var(--muted); display: inline-block; }
 
-    .canvas-note {
-      margin-top: 20px;
+    /* JSON API Drawer Overlay */
+    .json-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(var(--bg-rgb), 0.82);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .json-drawer.open { opacity: 1; pointer-events: auto; }
+    .json-box {
+      width: min(760px, 100%);
+      max-height: 82svh;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(var(--ink-rgb), 0.18);
+      border-radius: 14px;
+      background: var(--panel);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+    .json-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 11px;
-      color: var(--amber);
-      letter-spacing: 0.06em;
-      opacity: 0.9;
+      color: var(--muted);
     }
+    .json-pre {
+      padding: 18px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre;
+    }
+    .j-k { color: var(--amber); }
+    .j-s { color: var(--ink); }
+    .j-b { color: #52c48c; }
+    html[data-theme="paper"] .j-b { color: #1a7a4a; }
 
     @media (max-width: 820px) {
       .rail, .telemetry { display: none; }
@@ -348,7 +510,7 @@
       section { min-height: 92svh; padding: 96px 22px 64px; }
       section#start { padding-bottom: 13svh; }
       .col, .col-wide {
-        background: radial-gradient(ellipse at 35% 50%, rgba(12, 13, 15, 0.52) 0%, rgba(12, 13, 15, 0) 75%);
+        background: radial-gradient(ellipse at 35% 50%, rgba(var(--bg-rgb), 0.54) 0%, rgba(var(--bg-rgb), 0) 75%);
       }
     }
   </style>
@@ -367,8 +529,16 @@
       <span class="pulse-dot"></span>
       <span id="tel-mode">00 · ANALOG CARRIER · 14.2 MHz</span>
     </div>
-    <a href="#kontakt" class="nav-cta">Kontakt</a>
+    <div class="hdr-right">
+      <button id="btn-json" class="pill-btn" type="button">{ JSON }</button>
+      <a href="#kontakt" class="pill-btn">Kontakt</a>
+    </div>
   </header>
+
+  <div class="material-switch" role="group" aria-label="Farbmodus wechseln">
+    <button id="mode-hybrid" class="on" type="button">CRT → KI</button>
+    <button id="mode-crt" type="button">CRT Grün</button>
+  </div>
 
   <nav class="rail" aria-label="Abschnitte">
     <a href="#start" class="active"><span class="lbl">Start</span><i></i></a>
@@ -444,9 +614,22 @@
         <h2>Wissen ohne<br>Halluzination.</h2>
         <p class="lead">
           Statt Black-Box-Magie baue ich <strong>prüfbare RAG-Systeme</strong>: kontrolliertes Chunking,
-          Vektor-Embeddings, lokale Datenhaltung und Antworten strikt auf Basis der eigenen Dokumente.
+          Vektor-Embeddings und lokale Datenhaltung. Teste es direkt — der 3D-Graph reagiert live:
         </p>
-        <div class="canvas-note">↗ Semantisches 3D-Vektorfeld — reagiert auf Maus &amp; Touch</div>
+
+        <div class="rag-live">
+          <div class="rag-chips" id="rag-chips">
+            <button type="button" class="rag-chip on" data-q="Python RAG Qdrant">Python &amp; RAG</button>
+            <button type="button" class="rag-chip" data-q="DSGVO KlarBrief lokal">DSGVO &amp; Lokal</button>
+            <button type="button" class="rag-chip" data-q="n8n FastAPI Webhooks">n8n &amp; APIs</button>
+            <button type="button" class="rag-chip" data-q="Radiotechnik ZAB ÖD">ZAB &amp; ÖD</button>
+          </div>
+          <div class="rag-input-row">
+            <input id="rag-q" type="text" placeholder="Stichwort eingeben (z.B. DSGVO, Python, n8n, ZAB)...">
+            <span class="rag-meta" id="rag-stat">● LOKAL · 0 CLOUD</span>
+          </div>
+          <div class="rag-out" id="rag-out"></div>
+        </div>
       </div>
     </section>
 
@@ -507,6 +690,20 @@
     </section>
   </main>
 
+  <!-- JSON API Drawer -->
+  <div id="json-drawer" class="json-drawer" aria-hidden="true">
+    <div class="json-box" role="dialog" aria-label="JSON API Lebenslauf">
+      <div class="json-bar">
+        <span><b style="color:var(--amber)">200 OK</b> · GET /api/v1/ilya-lonskyi.json</span>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-copy-json" class="pill-btn" type="button">Kopieren</button>
+          <button id="btn-close-json" class="pill-btn" type="button">Esc ✕</button>
+        </div>
+      </div>
+      <pre id="json-pre" class="json-pre"></pre>
+    </div>
+  </div>
+
   <script>
     const cv = document.getElementById('stage');
     const ctx = cv.getContext('2d');
@@ -515,6 +712,138 @@
     const railLinks = [...document.querySelectorAll('.rail a')];
     const sections = [...document.querySelectorAll('main > section')];
 
+    // ---------- Color Mode Switch (CRT -> KI Transition vs Full CRT Phosphor Green) ----------
+    let fullCRT = false;
+    const btnHybrid = document.getElementById('mode-hybrid');
+    const btnCrt = document.getElementById('mode-crt');
+    function setColorMode(crtOnly) {
+      fullCRT = crtOnly;
+      btnHybrid.classList.toggle('on', !crtOnly);
+      btnCrt.classList.toggle('on', crtOnly);
+      ctx.fillStyle = '#080b0a';
+      ctx.fillRect(0, 0, W, H);
+    }
+    btnHybrid.addEventListener('click', () => setColorMode(false));
+    btnCrt.addEventListener('click', () => setColorMode(true));
+
+    // ---------- JSON API Overlay ----------
+    const CV_DATA = {
+      name: "Ilya Lonskyi",
+      role: "KI-Integrator · Automatisierung & API-Systeme",
+      location: "Tübingen, Baden-Württemberg",
+      target_sectors: ["Öffentlicher Dienst (TV-L / TVöD)", "IT-Mittelstand"],
+      education: [
+        { program: "AIT — KI Integrator", period: "09/2026 – 03/2027", stack: ["Python", "FastAPI", "JS/API", "n8n", "RAG", "QA IEEE 829"] },
+        { program: "Radiotechnik (KhNURE)", recognition: "ZAB-Zeugnisbewertung (11/2026)", level: "zwischen Bachelor- und Masterebene" }
+      ],
+      projects: [
+        { name: "KlarBrief AI", focus: "DSGVO-konformes RAG für Behördenpost", stack: ["Python", "FastAPI", "Qdrant"] },
+        { name: "n8n Intake & Triage", focus: "Event-driven Workflow Automation", stack: ["n8n", "Webhooks", "LLM"] },
+        { name: "InfoBox Semantic Search", focus: "Modulare RAG-Engine (MVC)", stack: ["Python", "Embeddings", "Cosine Similarity"] }
+      ],
+      privacy: { analytics: false, external_fonts: false, mode: "100% lokal" },
+      contact: "illialonskyi84@gmail.com"
+    };
+    const rawJson = JSON.stringify(CV_DATA, null, 2);
+    document.getElementById('json-pre').innerHTML = rawJson
+      .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b)/g, m => {
+        if (/^"/.test(m)) return /:$/.test(m) ? `<span class="j-k">${m}</span>` : `<span class="j-s">${m}</span>`;
+        return `<span class="j-b">${m}</span>`;
+      });
+
+    const drawer = document.getElementById('json-drawer');
+    const btnJson = document.getElementById('btn-json');
+    function toggleJson(open) {
+      drawer.classList.toggle('open', open);
+      drawer.setAttribute('aria-hidden', String(!open));
+      btnJson.classList.toggle('active', open);
+    }
+    btnJson.addEventListener('click', () => toggleJson(!drawer.classList.contains('open')));
+    document.getElementById('btn-close-json').addEventListener('click', () => toggleJson(false));
+    drawer.addEventListener('click', e => { if (e.target === drawer) toggleJson(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') toggleJson(false); });
+    document.getElementById('btn-copy-json').addEventListener('click', e => {
+      navigator.clipboard?.writeText(rawJson);
+      e.target.textContent = 'Kopiert ✓';
+      setTimeout(() => { e.target.textContent = 'Kopieren'; }, 1400);
+    });
+
+    // ---------- Local RAG linked to 3D Graph ----------
+    const RAG_CHUNKS = [
+      {
+        nodes: ['Python', 'RAG', 'Qdrant', 'Embeddings'],
+        tags: ['python', 'rag', 'qdrant', 'embeddings', 'vektor', 'suche', 'chunk', 'ki'],
+        text: 'Vollständige RAG-Pipeline in Python (Chunking, Embeddings, Cosine-Similarity, Top-K Retrieval) mit Zielarchitektur FastAPI + lokaler Qdrant-Vektordatenbank.'
+      },
+      {
+        nodes: ['DSGVO', 'KlarBrief AI', 'RAG'],
+        tags: ['dsgvo', 'gdpr', 'klarbrief', 'lokal', 'datenschutz', 'behörde', 'bescheid', 'cloud', 'privacy'],
+        text: 'KlarBrief AI verarbeitet Behördenpost strikt lokal ohne Datenabfluss in Drittland-Clouds: automatische Fristenerkennung und prüfbare Antwortentwürfe.'
+      },
+      {
+        nodes: ['n8n', 'FastAPI', 'Python'],
+        tags: ['n8n', 'make', 'api', 'fastapi', 'webhook', 'automat', 'pipeline', 'js', 'javascript'],
+        text: 'Automatisierung von Geschäftsprozessen über n8n, REST-APIs und eigene FastAPI-Webhooks mit Pydantic-Validierung und sauberer Fehlerbehandlung.'
+      },
+      {
+        nodes: ['Radiotechnik', 'DSGVO'],
+        tags: ['radiotechnik', 'zab', 'öd', 'tv-l', 'tvöd', 'diplom', 'studium', 'khnure', 'tübingen', 'fundament'],
+        text: 'Ingenieurabschluss Radiotechnik (KhNURE), offiziell ZAB-bewertet (zwischen Bachelor- und Masterebene) — erfüllt die formale Basis für TV-L / TVöD E9b–E11.'
+      }
+    ];
+
+    const NODE_DETAILS = {
+      'Python': 'Python für AI-Systeme: modulare MVC-Architektur, Chunking, Embeddings, Datenverarbeitung und Automatisierungs-Skripte.',
+      'FastAPI': 'FastAPI + Pydantic: eigene Webhook-Backends mit strenger Typvalidierung, unabhängig von Cloud-Limits.',
+      'n8n': 'n8n & Make: mehrstufige Event-Pipelines (Form Trigger, Switch/Merge, HTTP Requests, LLM-Klassifikation).',
+      'RAG': 'Retrieval-Augmented Generation: kontextgebundene Antworten ohne Halluzinationen, inkl. Top-K Quellenprüfung.',
+      'Qdrant': 'Qdrant (lokal): Vektordatenbank für semantische Suche mit Metadaten-Filterung und DSGVO-Kontrolle.',
+      'Embeddings': 'Vektor-Embeddings & Cosine Similarity: semantische Nähe statt starrer Keyword-Suche.',
+      'KlarBrief AI': 'Flaggschiff-Konzept KlarBrief AI: lokale Analyse deutscher Behördenbriefe, Fristen-Extraktion und Entwürfe.',
+      'DSGVO': 'DSGVO-by-Design: Zero-Cloud-Architektur, keine externen Tracker, selbst gehostete Assets — bereit für ÖD.',
+      'Radiotechnik': 'Ingenieur-Fundament (KhNURE, ZAB-anerkannt 11/2026): Signalverarbeitung, Systemdenken und Präzision.'
+    };
+
+    let activeRagNodes = new Set(['Python', 'RAG', 'Qdrant', 'Embeddings']);
+    const ragOut = document.getElementById('rag-out');
+    const ragStat = document.getElementById('rag-stat');
+    const ragInput = document.getElementById('rag-q');
+    const ragChips = [...document.querySelectorAll('.rag-chip')];
+
+    function runLiveRag(query) {
+      const t0 = performance.now();
+      const words = (query || '').toLowerCase().split(/[^a-zäöüß0-9-]+/i).filter(w => w.length > 1);
+      let best = RAG_CHUNKS[0], bestScore = 0;
+      RAG_CHUNKS.forEach(ch => {
+        let hits = 0;
+        words.forEach(w => {
+          if (ch.tags.some(t => t.includes(w) || w.includes(t))) hits += 2;
+          if (ch.text.toLowerCase().includes(w)) hits += 1;
+        });
+        if (hits > bestScore) { bestScore = hits; best = ch; }
+      });
+      const sim = words.length && bestScore > 0 ? Math.min(0.96, 0.72 + bestScore * 0.06) : 0.89;
+      activeRagNodes = new Set(best.nodes);
+      const ms = (performance.now() - t0).toFixed(2);
+      ragStat.textContent = `● ${ms} ms · LOKAL`;
+      ragOut.innerHTML = `${best.text}<div class="score-line">Aktive Knoten im 3D-Feld: ${best.nodes.join(' · ')} (cos ${sim.toFixed(2)})</div>`;
+    }
+
+    ragChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        ragChips.forEach(c => c.classList.remove('on'));
+        chip.classList.add('on');
+        ragInput.value = chip.textContent;
+        runLiveRag(chip.dataset.q);
+      });
+    });
+    ragInput.addEventListener('input', () => {
+      ragChips.forEach(c => c.classList.remove('on'));
+      runLiveRag(ragInput.value);
+    });
+    runLiveRag('Python RAG Qdrant');
+
+    // ---------- Canvas Engine ----------
     let W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     function resize() {
       W = innerWidth; H = innerHeight;
@@ -526,21 +855,117 @@
     resize();
     addEventListener('resize', resize);
 
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const bell = (a, b, c, d, x) => smooth(a, b, x) * (1 - smooth(c, d, x));
+
     let scrollTarget = 0, scrollP = 0;
     const mouse = { x: W * 0.65, y: H * 0.45, tx: W * 0.65, ty: H * 0.45, active: false };
     const pulses = [];
+
+    // Orbit physics for 3D cloud (1:1 drag-to-orbit with inertia + clickable nodes/labels)
+    const orbit = { rotY: 0, rotX: 0.12, vx: 0, vy: 0, dragging: false, moved: 0, lx: 0, ly: 0 };
+    let lastProjectedAnchors = [];
+    let currentCloudWeight = 0;
+    let cloudBounds = { cx: W * 0.68, cy: H * 0.5, r: 260 };
+
+    function hitAnchor(x, y) {
+      if (currentCloudWeight < 0.05) return -1;
+      let best = -1, bestD = 46;
+      lastProjectedAnchors.forEach((a, i) => {
+        // Match either the dot or its label slightly to the right
+        const dDot = Math.hypot(a.sx - x, a.sy - y);
+        const dLbl = Math.hypot((a.sx + 38) - x, a.sy - y);
+        const d = Math.min(dDot, dLbl);
+        if (d < bestD) { bestD = d; best = i; }
+      });
+      return best;
+    }
+
+    function selectNodeFrom3D(label, sx, sy) {
+      ragChips.forEach(c => c.classList.remove('on'));
+      ragInput.value = label;
+      const match = RAG_CHUNKS.find(ch => ch.nodes.includes(label));
+      activeRagNodes = new Set(match ? match.nodes : [label]);
+      const desc = NODE_DETAILS[label] || (match ? match.text : '');
+      ragStat.textContent = '● KNOTEN AKTIV';
+      ragOut.innerHTML = `<strong>${label}:</strong> ${desc}<div class="score-line">Verbundene Knoten: ${[...activeRagNodes].join(' · ')}</div>`;
+      pulses.push({ x: sx, y: sy, r: 6, a: 0.95 });
+    }
+
+    function endDrag() {
+      orbit.dragging = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    }
 
     addEventListener('pointermove', e => {
       mouse.tx = e.clientX;
       mouse.ty = e.clientY;
       mouse.active = e.pointerType === 'mouse';
+
+      if (orbit.dragging) {
+        if ((e.buttons & 1) === 0 && e.pointerType === 'mouse') { endDrag(); return; }
+        const dx = e.clientX - orbit.lx;
+        const dy = e.clientY - orbit.ly;
+        orbit.lx = e.clientX;
+        orbit.ly = e.clientY;
+        orbit.moved += Math.hypot(dx, dy);
+        orbit.rotY += dx * 0.011;
+        orbit.rotX = clamp(orbit.rotX + dy * 0.009, -1.25, 1.25);
+        orbit.vx = dx * 0.008;
+        orbit.vy = dy * 0.006;
+        document.body.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (currentCloudWeight > 0.05 && !drawer.classList.contains('open')) {
+        const hit = hitAnchor(e.clientX, e.clientY);
+        const inSphere = Math.hypot(e.clientX - cloudBounds.cx, e.clientY - cloudBounds.cy) < cloudBounds.r;
+        document.body.style.cursor = hit >= 0 ? 'pointer' : (inSphere ? 'grab' : '');
+      } else {
+        document.body.style.cursor = '';
+      }
     }, { passive: true });
 
     addEventListener('pointerdown', e => {
+      if (drawer.classList.contains('open')) return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('a, button, input, .rag-live, header, .material-switch, .rail')) return;
       mouse.tx = e.clientX;
       mouse.ty = e.clientY;
-      pulses.push({ x: e.clientX, y: e.clientY, r: 4, a: 0.72 });
-    }, { passive: true });
+
+      if (currentCloudWeight > 0.05) {
+        e.preventDefault();
+        orbit.dragging = true;
+        orbit.moved = 0;
+        orbit.lx = e.clientX;
+        orbit.ly = e.clientY;
+        orbit.vx = 0;
+        orbit.vy = 0;
+        document.body.style.userSelect = 'none';
+        document.body.style.cursor = 'grabbing';
+      } else {
+        pulses.push({ x: e.clientX, y: e.clientY, r: 4, a: 0.72 });
+      }
+    });
+
+    addEventListener('pointerup', e => {
+      if (!orbit.dragging) return;
+      const moved = orbit.moved;
+      endDrag();
+      if (moved < 10) {
+        const idx = hitAnchor(e.clientX, e.clientY);
+        if (idx >= 0) {
+          const a = lastProjectedAnchors[idx];
+          selectNodeFrom3D(a.label, a.sx, a.sy);
+        } else {
+          pulses.push({ x: e.clientX, y: e.clientY, r: 4, a: 0.72 });
+        }
+      }
+    });
+    addEventListener('pointercancel', endDrag);
+    addEventListener('blur', endDrag);
 
     const obs = new IntersectionObserver(entries => {
       entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('in'); });
@@ -584,17 +1009,13 @@
     ];
     const PACKETS = TRACES.map((_, i) => ({ trace: i, t: (i * 0.23) % 1, speed: 0.14 + (i % 3) * 0.05 }));
 
-    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-    const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-    const bell = (a, b, c, d, x) => smooth(a, b, x) * (1 - smooth(c, d, x));
-
     function updateTelemetry() {
       let idx = 0;
       const y = scrollY + H * 0.45;
       sections.forEach((s, i) => { if (y >= s.offsetTop) idx = i; });
       railLinks.forEach((a, i) => a.classList.toggle('active', i === idx));
       const labels = [
-        '00 · ANALOG CARRIER · 14.2 MHz',
+        '00 · CH1 5V/DIV · 2ms/DIV · TRIG',
         '01 · FOURIER SPECTRUM · KhNURE',
         '02 · DATA PIPELINES · API / n8n',
         '03 · VECTOR SPACE · 1536 DIM',
@@ -621,49 +1042,131 @@
 
       updateTelemetry();
 
-      ctx.fillStyle = reduced ? 'rgba(12, 13, 15, 1)' : 'rgba(12, 13, 15, 0.25)';
-      ctx.fillRect(0, 0, W, H);
+      // Smooth color arc: P31 CRT Green (Start/Fundament) -> Warm Amber (Systeme/KI/Projekte) -> P31 CRT Green (Kontakt)
+      const mixKI = fullCRT ? 0 : bell(0.26, 0.48, 0.84, 0.94, scrollP);
+      const aR = Math.round(54 + (233 - 54) * mixKI);
+      const aG = Math.round(245 + (141 - 245) * mixKI);
+      const aB = Math.round(136 + (60 - 136) * mixKI);
+      const cR = Math.round(210 + (255 - 210) * mixKI);
+      const cG = Math.round(255 + (210 - 255) * mixKI);
+      const cB = Math.round(228 + (155 - 228) * mixKI);
 
-      ctx.strokeStyle = 'rgba(239, 237, 232, 0.03)';
-      ctx.lineWidth = 1;
-      const gStep = isMob ? 48 : 64;
-      const gOff = (scrollY * 0.15) % gStep;
-      ctx.beginPath();
-      for (let x = gStep; x < W; x += gStep) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-      for (let y = -gOff; y < H; y += gStep) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-      ctx.stroke();
+      const bgRGB = '8, 11, 10';
+      const inkRGB = '238, 242, 238';
+      const ambRGB = `${aR}, ${aG}, ${aB}`;
+      const coreRGB = `${cR}, ${cG}, ${cB}`;
+
+      // Sync UI CSS accent smoothly with current beam color
+      document.documentElement.style.setProperty('--amber', `rgb(${ambRGB})`);
+      document.documentElement.style.setProperty('--amber-rgb', ambRGB);
+
+      // Authentic CRT phosphor persistence trail
+      ctx.fillStyle = reduced ? `rgba(${bgRGB}, 1)` : `rgba(${bgRGB}, 0.22)`;
+      ctx.fillRect(0, 0, W, H);
 
       const wWave  = 1 - smooth(0.15, 0.32, scrollP);
       const wSpec  = bell(0.10, 0.22, 0.34, 0.46, scrollP);
       const wPcb   = bell(0.32, 0.44, 0.56, 0.68, scrollP);
       const wCloud = bell(0.54, 0.66, 0.84, 0.94, scrollP);
       const wCalm  = smooth(0.84, 0.95, scrollP);
+      const wCRT   = fullCRT ? 1 : (1 - smooth(0.28, 0.44, scrollP));
 
-      const cx = isMob ? W * 0.5 : W * 0.66;
-      const cy = isMob ? H * 0.34 : H * 0.5;
+      // Subtle background grid + Authentic CRT Oscilloscope Graticule (10x8 divisions + 0.2 axis ticks)
+      if (wCRT > 0.02) {
+        const padX = isMob ? 18 : Math.max(48, W * 0.06);
+        const padY = isMob ? 64 : Math.max(76, H * 0.10);
+        const gw = W - padX * 2, gh = H - padY * 2;
+        const cols = isMob ? 6 : 10, rows = isMob ? 8 : 8;
+        const dx = gw / cols, dy = gh / rows;
+        const midX = padX + gw / 2, midY = padY + gh / 2;
 
-      // ACT 0: Analog Carrier Wave (sits cleanly in upper half on mobile, above Hero headline)
+        // Subtle tube glass phosphor tint
+        const grad = ctx.createRadialGradient(midX, midY, 20, midX, midY, Math.max(gw, gh) * 0.65);
+        grad.addColorStop(0, `rgba(42, 180, 102, ${0.045 * wCRT})`);
+        grad.addColorStop(1, 'rgba(8, 11, 10, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(padX, padY, gw, gh);
+
+        // Division lines
+        ctx.strokeStyle = `rgba(54, 245, 136, ${(fullCRT ? 0.065 : 0.095) * wCRT})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= cols; i++) {
+          const x = Math.round(padX + i * dx) + 0.5;
+          ctx.moveTo(x, padY); ctx.lineTo(x, padY + gh);
+        }
+        for (let j = 0; j <= rows; j++) {
+          const y = Math.round(padY + j * dy) + 0.5;
+          ctx.moveTo(padX, y); ctx.lineTo(padX + gw, y);
+        }
+        ctx.stroke();
+
+        // Central X & Y axes + 0.2 sub-division ticks (classic C1-65 / Tektronix graticule)
+        ctx.strokeStyle = `rgba(54, 245, 136, ${(fullCRT ? 0.14 : 0.20) * wCRT})`;
+        ctx.beginPath();
+        ctx.moveTo(padX, midY); ctx.lineTo(padX + gw, midY);
+        ctx.moveTo(midX, padY); ctx.lineTo(midX, padY + gh);
+        for (let i = 0; i <= cols * 5; i++) {
+          const x = padX + (gw / (cols * 5)) * i;
+          ctx.moveTo(x, midY - 3.5); ctx.lineTo(x, midY + 3.5);
+        }
+        for (let j = 0; j <= rows * 5; j++) {
+          const y = padY + (gh / (rows * 5)) * j;
+          ctx.moveTo(midX - 3.5, y); ctx.lineTo(midX + 3.5, y);
+        }
+        ctx.stroke();
+
+        // Scope scale legend
+        if (!isMob && wWave > 0.05) {
+          ctx.font = '11px ui-monospace, SFMono-Regular, Consolas, monospace';
+          ctx.fillStyle = `rgba(54, 245, 136, ${0.42 * wWave})`;
+          ctx.fillText('CH1 5.0V/DIV  ·  TIME 2.0ms/DIV  ·  DC  ·  TRIG AUTO', padX + 12, padY + 20);
+        }
+      } else {
+        ctx.strokeStyle = `rgba(${inkRGB}, 0.03)`;
+        ctx.lineWidth = 1;
+        const gStep = isMob ? 48 : 64;
+        const gOff = (scrollY * 0.15) % gStep;
+        ctx.beginPath();
+        for (let x = gStep; x < W; x += gStep) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+        for (let y = -gOff; y < H; y += gStep) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+      }
+
+      const cx = isMob ? W * 0.5 : W * 0.68;
+      const cy = isMob ? H * 0.30 : H * 0.5;
+
+      // ACT 0: Authentic CRT Analog Beam (outer phosphor bloom + bright hot core)
       if (wWave > 0.01) {
-        for (let layer = 0; layer < 3; layer++) {
-          const isMain = layer === 0;
-          ctx.beginPath();
-          ctx.lineWidth = isMain ? 2.2 : 1.0;
-          ctx.strokeStyle = isMain
-            ? `rgba(233, 141, 60, ${0.92 * wWave})`
-            : `rgba(239, 237, 232, ${(0.18 - layer * 0.05) * wWave})`;
-          if (isMain) { ctx.shadowColor = 'rgba(233, 141, 60, 0.75)'; ctx.shadowBlur = 14; }
-          else { ctx.shadowBlur = 0; }
+        const baseY0 = H * (isMob ? 0.30 : 0.44);
+        // Secondary faint harmonic trace (CH2)
+        ctx.beginPath();
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = `rgba(${ambRGB}, ${0.26 * wWave})`;
+        for (let x = 0; x <= W; x += 4) {
+          const nx = x / W;
+          const env = Math.sin(nx * Math.PI);
+          const y = baseY0 + 28 + Math.sin(nx * 16 + time * 1.15) * 26 * env;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
 
-          const baseY = H * ((isMob ? 0.30 : 0.43) + layer * 0.032);
-          for (let x = 0; x <= W; x += 4) {
+        // Primary CH1 phosphor beam (glow pass + crisp hot-core pass)
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.beginPath();
+          ctx.lineWidth = pass === 0 ? 3.2 : 1.3;
+          ctx.strokeStyle = pass === 0 ? `rgba(${ambRGB}, ${0.85 * wWave})` : `rgba(${coreRGB}, ${0.95 * wWave})`;
+          ctx.shadowColor = `rgba(${ambRGB}, 0.9)`;
+          ctx.shadowBlur = pass === 0 ? 18 : 6;
+          for (let x = 0; x <= W; x += 3) {
             const nx = x / W;
             const env = Math.sin(nx * Math.PI);
-            const distM = Math.hypot(x - mouse.x, baseY - mouse.y);
-            const pull = mouse.active ? Math.exp(-distM * distM / 38000) * (mouse.y - baseY) * 0.42 : 0;
-            const freq = isMain ? (isMob ? 8.5 : 10.5) : 14 + layer * 4;
-            const amp = (isMain ? (isMob ? 42 : 56) : 22) * env;
-            const y = baseY
-              + Math.sin(nx * freq - time * (1.5 + layer * 0.35)) * amp
+            const distM = Math.hypot(x - mouse.x, baseY0 - mouse.y);
+            const pull = mouse.active ? Math.exp(-distM * distM / 38000) * (mouse.y - baseY0) * 0.42 : 0;
+            const freq = isMob ? 8.5 : 10.5;
+            const amp = (isMob ? 42 : 58) * env;
+            const y = baseY0
+              + Math.sin(nx * freq - time * 1.55) * amp
               + Math.sin(nx * freq * 2.1 + time * 1.1) * (amp * 0.24)
               + pull;
             if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -687,28 +1190,26 @@
           const boost = mouse.active ? Math.exp(-dist * dist / 16000) * 75 : 0;
           const h = (18 + Math.abs(Math.sin(t * 7.5 - time * 1.8)) * maxH * Math.sin(t * Math.PI)
                   + Math.abs(Math.cos(t * 19 + time * 2.4)) * 24 + boost) * wSpec;
-
           ctx.strokeStyle = i % 5 === 0
-            ? `rgba(233, 141, 60, ${(isMob ? 0.72 : 0.88) * wSpec})`
-            : `rgba(239, 237, 232, ${(isMob ? 0.16 : 0.26) * wSpec})`;
+            ? `rgba(${ambRGB}, ${(isMob ? 0.72 : 0.88) * wSpec})`
+            : `rgba(${inkRGB}, ${(isMob ? 0.16 : 0.28) * wSpec})`;
           ctx.lineWidth = i % 5 === 0 ? 2 : 1;
           ctx.beginPath(); ctx.moveTo(x, baseY); ctx.lineTo(x, baseY - h); ctx.stroke();
-
           if (i % 5 === 0) {
-            ctx.fillStyle = `rgba(233, 141, 60, ${0.9 * wSpec})`;
+            ctx.fillStyle = `rgba(${ambRGB}, ${0.9 * wSpec})`;
             ctx.beginPath(); ctx.arc(x, baseY - h, 2.8, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
 
-      // ACT 2: PCB Traces & Data Packets
+      // ACT 2: PCB Traces & Packets
       if (wPcb > 0.01) {
         const xOff = isMob ? -W * 0.26 : 0;
         const xScale = isMob ? 1.32 : 1.0;
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         TRACES.forEach(pts => {
           ctx.beginPath();
-          ctx.strokeStyle = `rgba(239, 237, 232, ${(isMob ? 0.11 : 0.16) * wPcb})`;
+          ctx.strokeStyle = `rgba(${inkRGB}, ${(isMob ? 0.13 : 0.2) * wPcb})`;
           ctx.lineWidth = 1.4;
           pts.forEach((pt, idx) => {
             const px = pt[0] * W * xScale + xOff, py = pt[1] * H;
@@ -718,7 +1219,7 @@
           pts.forEach((pt, idx) => {
             if (idx === 0 || idx === pts.length - 1) {
               const px = pt[0] * W * xScale + xOff, py = pt[1] * H;
-              ctx.fillStyle = `rgba(233, 141, 60, ${0.65 * wPcb})`;
+              ctx.fillStyle = `rgba(${ambRGB}, ${0.72 * wPcb})`;
               ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
             }
           });
@@ -732,18 +1233,26 @@
           const u = f - i;
           const px = (pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u) * W * xScale + xOff;
           const py = (pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u) * H;
-          ctx.shadowColor = 'rgba(233, 141, 60, 0.9)'; ctx.shadowBlur = 12;
-          ctx.fillStyle = `rgba(255, 198, 130, ${0.95 * wPcb})`;
-          ctx.beginPath(); ctx.arc(px, py, 3.4, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowColor = `rgba(${ambRGB}, 0.9)`; ctx.shadowBlur = 12;
+          ctx.fillStyle = `rgba(${coreRGB}, ${0.95 * wPcb})`;
+          ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0;
         });
       }
 
-      // ACT 3: 3D Vector Cloud + Auto-Spotlight on Mobile
+      // ACT 3: 3D Vector Cloud driven by Drag-to-Orbit + Clickable Nodes + Live RAG!
+      currentCloudWeight = wCloud;
       if (wCloud > 0.01) {
-        const scale = Math.min(W, H) * (isMob ? 0.34 : 0.37);
-        const rotY = time * 0.18 + (mouse.active ? ((mouse.x / W) - 0.5) * 0.7 : 0);
-        const rotX = mouse.active ? ((mouse.y / H) - 0.5) * 0.45 : Math.sin(time * 0.25) * 0.14;
+        if (!orbit.dragging && !reduced) {
+          orbit.rotY += dt * 0.14 + orbit.vx;
+          orbit.rotX = clamp(orbit.rotX + orbit.vy, -1.1, 1.1);
+          orbit.vx *= Math.exp(-dt * 4.5);
+          orbit.vy *= Math.exp(-dt * 4.5);
+        }
+        const scale = Math.min(W, H) * (isMob ? 0.32 : 0.36);
+        cloudBounds = { cx, cy, r: scale * 1.15 };
+        const rotY = orbit.rotY;
+        const rotX = orbit.rotX;
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
         const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
 
@@ -759,65 +1268,79 @@
         CLOUD.forEach(pt => {
           const p3 = project(pt);
           const alpha = clamp((p3.z + 1.2) / 2.2) * (pt.amber ? 0.62 : 0.28) * wCloud;
-          ctx.fillStyle = pt.amber ? `rgba(233, 141, 60, ${alpha})` : `rgba(239, 237, 232, ${alpha})`;
+          ctx.fillStyle = pt.amber ? `rgba(${ambRGB}, ${alpha})` : `rgba(${inkRGB}, ${alpha})`;
           ctx.beginPath(); ctx.arc(p3.sx, p3.sy, pt.s * p3.persp, 0, Math.PI * 2); ctx.fill();
         });
 
-        const projAnchors = ANCHORS.map(a => ({ ...a, ...project(a) }));
-        let hotIdx = -1, bestD = 120;
+        const projAnchors = ANCHORS.map(a => ({ ...a, ...project(a), ragHit: activeRagNodes.has(a.label) }));
+        lastProjectedAnchors = projAnchors;
+        let hoverIdx = -1, bestD = 36;
         if (mouse.active) {
           projAnchors.forEach((a, i) => {
             const d = Math.hypot(a.sx - mouse.x, a.sy - mouse.y);
-            if (d < bestD) { bestD = d; hotIdx = i; }
+            if (d < bestD) { bestD = d; hoverIdx = i; }
           });
-        } else {
-          // On touch/mobile devices, gently cycle spotlight through semantic anchors
-          hotIdx = Math.floor(time / 2.4) % projAnchors.length;
         }
 
         for (let i = 0; i < projAnchors.length; i++) {
           for (let j = i + 1; j < projAnchors.length; j++) {
             const A = projAnchors[i], B = projAnchors[j];
             const d3 = Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z);
-            if (d3 < 0.82) {
-              const hot = i === hotIdx || j === hotIdx;
+            const bothRag = A.ragHit && B.ragHit;
+            if (d3 < 0.82 || bothRag) {
+              const hot = i === hoverIdx || j === hoverIdx || bothRag;
               ctx.strokeStyle = hot
-                ? `rgba(233, 141, 60, ${0.85 * wCloud})`
-                : `rgba(239, 237, 232, ${0.13 * wCloud})`;
-              ctx.lineWidth = hot ? 1.6 : 0.9;
+                ? `rgba(${ambRGB}, ${(bothRag ? 0.9 : 0.72) * wCloud})`
+                : `rgba(${inkRGB}, ${0.13 * wCloud})`;
+              ctx.lineWidth = bothRag ? 1.8 : (hot ? 1.5 : 0.9);
               ctx.beginPath(); ctx.moveTo(A.sx, A.sy); ctx.lineTo(B.sx, B.sy); ctx.stroke();
             }
           }
         }
 
         projAnchors.forEach((a, i) => {
-          const hot = i === hotIdx;
-          ctx.fillStyle = hot ? `rgba(255, 200, 130, ${wCloud})` : `rgba(233, 141, 60, ${0.88 * wCloud})`;
-          if (hot) { ctx.shadowColor = 'rgba(233, 141, 60, 0.9)'; ctx.shadowBlur = 14; }
-          ctx.beginPath(); ctx.arc(a.sx, a.sy, hot ? 5 : 3.2 * a.persp, 0, Math.PI * 2); ctx.fill();
+          const isHover = i === hoverIdx;
+          const hot = isHover || a.ragHit;
+          if (isHover) {
+            ctx.strokeStyle = `rgba(${ambRGB}, ${0.85 * wCloud})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(a.sx, a.sy, 12, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = hot
+            ? `rgba(${coreRGB}, ${wCloud})`
+            : `rgba(${ambRGB}, ${0.58 * wCloud})`;
+          if (hot) { ctx.shadowColor = `rgba(${ambRGB}, 0.9)`; ctx.shadowBlur = 14; }
+          ctx.beginPath(); ctx.arc(a.sx, a.sy, isHover ? 6 : (hot ? 5.0 : 3.0 * a.persp), 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0;
 
           ctx.font = (hot ? '600 ' : '500 ') + (isMob ? '11px' : '12px') + ' ui-monospace, SFMono-Regular, Consolas, monospace';
-          ctx.fillStyle = hot ? `rgba(239, 237, 232, ${wCloud})` : `rgba(239, 237, 232, ${(isMob ? 0.52 : 0.65) * wCloud})`;
-          ctx.fillText(a.label, a.sx + 9, a.sy + 4);
+          ctx.fillStyle = hot ? `rgba(${inkRGB}, ${wCloud})` : `rgba(${inkRGB}, ${(isMob ? 0.45 : 0.55) * wCloud})`;
+          ctx.fillText(a.label, a.sx + 10, a.sy + 4);
         });
+      } else {
+        lastProjectedAnchors = [];
       }
 
-      // ACT 4: Calm Carrier Pulse at Contact
+      // ACT 4: Calm CRT Green Carrier Pulse (outer bloom + hot core)
       if (wCalm > 0.01) {
         const y0 = isMob ? H * 0.22 : H * 0.52;
-        ctx.beginPath();
-        ctx.strokeStyle = `rgba(233, 141, 60, ${0.75 * wCalm})`;
-        ctx.lineWidth = 1.6;
-        ctx.shadowColor = 'rgba(233, 141, 60, 0.7)'; ctx.shadowBlur = 12;
         const pulseX = ((time * 0.22) % 1) * W;
-        for (let x = 0; x <= W; x += 4) {
-          const d = x - pulseX;
-          const blip = Math.exp(-d * d / 650) * Math.sin(d * 0.18) * (isMob ? 24 : 34);
-          const y = y0 + blip;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.beginPath();
+          ctx.strokeStyle = pass === 0
+            ? `rgba(54, 245, 136, ${0.82 * wCalm})`
+            : `rgba(215, 255, 230, ${0.95 * wCalm})`;
+          ctx.lineWidth = pass === 0 ? 2.8 : 1.1;
+          ctx.shadowColor = 'rgba(54, 245, 136, 0.85)';
+          ctx.shadowBlur = pass === 0 ? 16 : 5;
+          for (let x = 0; x <= W; x += 4) {
+            const d = x - pulseX;
+            const blip = Math.exp(-d * d / 650) * Math.sin(d * 0.18) * (isMob ? 24 : 34);
+            const y = y0 + blip;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
         ctx.shadowBlur = 0;
       }
 
@@ -826,7 +1349,7 @@
         pl.r += dt * 260;
         pl.a -= dt * 0.85;
         if (pl.a <= 0) { pulses.splice(i, 1); continue; }
-        ctx.strokeStyle = `rgba(233, 141, 60, ${pl.a})`;
+        ctx.strokeStyle = `rgba(${ambRGB}, ${pl.a})`;
         ctx.lineWidth = 1.3;
         ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.stroke();
       }
