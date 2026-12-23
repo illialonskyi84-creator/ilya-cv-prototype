@@ -855,7 +855,7 @@
     const sections = [...document.querySelectorAll('main > section')];
 
     // ---------- Procedural Web Audio Engine (4-Layer Scroll Soundscape, OFF by default) ----------
-    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, specMaster = null, specGains = [], lastSectionIdx = 0, nextPcbTick = 0;
+    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, specMaster = null, specGains = [], shimmerGain = null, shimmerFlt = null, lastSectionIdx = 0, nextPcbTick = 0;
     const btnSound = document.getElementById('btn-sound');
     const NODE_FREQ = {
       'Python': 392, 'FastAPI': 440, 'n8n': 493.88, 'RAG': 523.25,
@@ -913,6 +913,26 @@
       spinFlt.connect(spinGain);
       spinGain.connect(audioCtx.destination);
       nSrc.start();
+
+      // Layer 3b: Slow Neural Breath Swell (warm muted D3 + A3 pulsing gently every ~3.6s, resting near-silent between breaths)
+      shimmerGain = audioCtx.createGain();
+      shimmerGain.gain.value = 0.0001;
+      shimmerFlt = audioCtx.createBiquadFilter();
+      shimmerFlt.type = 'lowpass';
+      shimmerFlt.frequency.value = 260;
+      shimmerFlt.Q.value = 1.6;
+      shimmerFlt.connect(shimmerGain);
+      shimmerGain.connect(audioCtx.destination);
+      [[146.83, 'triangle', 0.45], [220.0, 'sine', 0.35], [293.66, 'sine', 0.18]].forEach(([freq, type, amp]) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.value = amp;
+        o.connect(g);
+        g.connect(shimmerFlt);
+        o.start();
+      });
 
       // Layer 1b: Fourier Harmonic Overtone Bank (110, 220, 330, 440, 550 Hz — additive synthesis for 01 Fundament!)
       specMaster = audioCtx.createGain();
@@ -1016,6 +1036,7 @@
         if (humGain) humGain.gain.setTargetAtTime(0.0001, t, 0.06);
         if (spinGain) spinGain.gain.setTargetAtTime(0.0001, t, 0.06);
         if (specMaster) specMaster.gain.setTargetAtTime(0.0001, t, 0.06);
+        if (shimmerGain) shimmerGain.gain.setTargetAtTime(0.0001, t, 0.06);
       }
       btnSound.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
       btnSound.setAttribute('aria-pressed', String(soundOn));
@@ -1030,6 +1051,7 @@
         if (humGain) humGain.gain.setTargetAtTime(0.0001, t, 0.06);
         if (spinGain) spinGain.gain.setTargetAtTime(0.0001, t, 0.06);
         if (specMaster) specMaster.gain.setTargetAtTime(0.0001, t, 0.06);
+        if (shimmerGain) shimmerGain.gain.setTargetAtTime(0.0001, t, 0.06);
       }
     });
 
@@ -1483,13 +1505,16 @@
           nextPcbTick = now + 180 + Math.random() * 240;
         }
 
-        // Layer 3: 3D Vector Cloud — airy breathing pink-noise space wash + tactile swell on orbit spin
+        // Layer 3: 3D Vector Cloud — Slow Neural Breath Swell (inhale/exhale every 3.6s, silent in between) + spin sweep
+        const spinVel = wCloud > 0.1 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
+        const breath = Math.pow(0.5 - 0.5 * Math.cos(time * 1.745), 1.8); // 3.6s calm inhale-exhale curve
+        if (shimmerGain && shimmerFlt) {
+          shimmerGain.gain.setTargetAtTime(0.0001 + (breath * 0.095 + spinVel * 0.04) * wCloud, tAud, 0.12);
+          shimmerFlt.frequency.setTargetAtTime(190 + breath * 460 + spinVel * 500, tAud, 0.12);
+        }
         if (spinGain && spinFlt) {
-          const spinVel = wCloud > 0.1 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
-          const breath = 0.5 + 0.5 * Math.sin(time * 0.55);
-          const baseAir = (0.045 + 0.022 * breath) * wCloud;
-          spinGain.gain.setTargetAtTime(0.0001 + baseAir + spinVel * 0.14 * wCloud, tAud, 0.08);
-          spinFlt.frequency.setTargetAtTime(620 + breath * 380 + spinVel * 1150, tAud, 0.08);
+          spinGain.gain.setTargetAtTime(0.0001 + (breath * 0.022 + spinVel * 0.13) * wCloud, tAud, 0.06);
+          spinFlt.frequency.setTargetAtTime(520 + breath * 260 + spinVel * 1250, tAud, 0.06);
         }
       }
 
