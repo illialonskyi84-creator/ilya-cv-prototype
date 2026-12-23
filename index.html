@@ -1658,6 +1658,34 @@
 
     let last = performance.now(), time = 0, prevScrollY = scrollY, syncVel = 0, prevHoverIdx = -1;
 
+    // Direct channel-switch jump for distant anchor links (avoids flying through intermediate audio/visual acts)
+    document.querySelectorAll('header a[href^="#"], .rail a[href^="#"]').forEach(link => {
+      link.addEventListener('click', e => {
+        const id = link.getAttribute('href').slice(1);
+        const target = document.getElementById(id);
+        if (!target) return;
+        const targetY = target.offsetTop;
+        if (Math.abs(targetY - scrollY) > H * 1.35) {
+          e.preventDefault();
+          window.scrollTo({ top: targetY, behavior: 'auto' });
+          const maxS = Math.max(1, document.documentElement.scrollHeight - H);
+          scrollTarget = clamp(targetY / maxS);
+          scrollP = scrollTarget;
+          prevScrollY = targetY;
+          syncVel = 0;
+          const ds = document.documentElement.style;
+          ds.setProperty('--sync-x', '0px');
+          ds.setProperty('--sync-a', '0');
+          ds.setProperty('--sync-sk', '0deg');
+          let newIdx = 0;
+          sections.forEach((s, i) => { if (targetY + H * 0.45 >= s.offsetTop) newIdx = i; });
+          lastSectionIdx = newIdx;
+          playRelay(1550, 0.14);
+          history.replaceState(null, '', '#' + id);
+        }
+      });
+    });
+
     function frame(now) {
       requestAnimationFrame(frame);
       const dt = clamp((now - last) / 1000, 0, 0.05);
