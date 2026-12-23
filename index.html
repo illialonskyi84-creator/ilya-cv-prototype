@@ -1651,14 +1651,14 @@
       ];
       if (idx !== lastSectionIdx) {
         lastSectionIdx = idx;
-        playRelay(1100 + idx * 140, 0.11);
+        if (Math.abs(syncVel) < 0.25) playRelay(1100 + idx * 140, 0.11);
       }
       telMode.textContent = labels[idx];
     }
 
-    let last = performance.now(), time = 0, prevScrollY = scrollY, syncVel = 0, prevHoverIdx = -1;
+    let last = performance.now(), time = 0, prevScrollY = scrollY, syncVel = 0, scrollCalm = 1, prevHoverIdx = -1;
 
-    // Direct channel-switch jump for distant anchor links (avoids flying through intermediate audio/visual acts)
+    // Direct instant channel-switch jump for distant anchor links (bypasses CSS scroll-behavior: smooth)
     document.querySelectorAll('header a[href^="#"], .rail a[href^="#"]').forEach(link => {
       link.addEventListener('click', e => {
         const id = link.getAttribute('href').slice(1);
@@ -1667,16 +1667,21 @@
         const targetY = target.offsetTop;
         if (Math.abs(targetY - scrollY) > H * 1.35) {
           e.preventDefault();
-          window.scrollTo({ top: targetY, behavior: 'auto' });
-          const maxS = Math.max(1, document.documentElement.scrollHeight - H);
+          const htmlEl = document.documentElement;
+          htmlEl.style.scrollBehavior = 'auto';
+          window.scrollTo(0, targetY);
+          htmlEl.scrollTop = targetY;
+          requestAnimationFrame(() => { htmlEl.style.scrollBehavior = ''; });
+
+          const maxS = Math.max(1, htmlEl.scrollHeight - H);
           scrollTarget = clamp(targetY / maxS);
           scrollP = scrollTarget;
           prevScrollY = targetY;
           syncVel = 0;
-          const ds = document.documentElement.style;
-          ds.setProperty('--sync-x', '0px');
-          ds.setProperty('--sync-a', '0');
-          ds.setProperty('--sync-sk', '0deg');
+          scrollCalm = 1;
+          htmlEl.style.setProperty('--sync-x', '0px');
+          htmlEl.style.setProperty('--sync-a', '0');
+          htmlEl.style.setProperty('--sync-sk', '0deg');
           let newIdx = 0;
           sections.forEach((s, i) => { if (targetY + H * 0.45 >= s.offsetTop) newIdx = i; });
           lastSectionIdx = newIdx;
@@ -1751,16 +1756,19 @@
       const cloudBreath = reduced ? 0 : Math.pow(0.5 - 0.5 * Math.cos(time * 1.745), 1.8); // 3.6s calm inhale-exhale curve
       ragBurst = Math.max(0, ragBurst - dt * 0.75);
 
-      // Adaptive 4-layer soundscape synchronized to visual acts
+      // Adaptive 4-layer soundscape synchronized to visual acts (ducks cleanly during fast manual scroll)
+      const targetCalm = Math.abs(syncVel) > 0.18 ? 0.12 : 1.0;
+      scrollCalm += (targetCalm - scrollCalm) * (1 - Math.exp(-dt * (targetCalm < scrollCalm ? 14 : 5)));
+
       if (soundOn && audioCtx && !document.hidden) {
         const tAud = audioCtx.currentTime;
         // Layer 1a: Warm CRT tube hum on Start & Kontakt
-        const crtAudioW = clamp(wWave + wCalm);
+        const crtAudioW = clamp(wWave + wCalm) * scrollCalm;
         if (humGain) humGain.gain.setTargetAtTime(0.0001 + crtAudioW * 0.052, tAud, 0.12);
 
         // Layer 1b: Fourier Additive Harmonic Overtones on 01 Fundament (breathes with spectrum & tracks cursor X!)
         if (specMaster) {
-          specMaster.gain.setTargetAtTime(0.0001 + wSpec * 0.11, tAud, 0.12);
+          specMaster.gain.setTargetAtTime(0.0001 + wSpec * scrollCalm * 0.11, tAud, 0.12);
           if (wSpec > 0.02) {
             const mNorm = mouse.active ? clamp((mouse.x - W * 0.44) / Math.max(1, W * 0.48), 0, 1) : 0.45;
             specGains.forEach((g, idx) => {
@@ -1773,8 +1781,8 @@
           }
         }
 
-        // Layer 2: Data bus ticks on PCB traces
-        if (wPcb > 0.35 && now > nextPcbTick) {
+        // Layer 2: Data bus ticks on PCB traces (suppressed during fast scroll)
+        if (wPcb > 0.35 && scrollCalm > 0.65 && now > nextPcbTick) {
           playDataTick(0.045 * wPcb);
           nextPcbTick = now + 180 + Math.random() * 240;
         }
@@ -1783,16 +1791,16 @@
         const spinVel = wCloud > 0.1 ? Math.min(1, Math.hypot(orbit.vx, orbit.vy) * 14) : 0;
         const breath = cloudBreath;
         if (shimmerGain && shimmerFlt) {
-          shimmerGain.gain.setTargetAtTime(0.0001 + (breath * 0.095 + spinVel * 0.04) * wCloud, tAud, 0.12);
+          shimmerGain.gain.setTargetAtTime(0.0001 + (breath * 0.095 + spinVel * 0.04) * wCloud * scrollCalm, tAud, 0.12);
           shimmerFlt.frequency.setTargetAtTime(190 + breath * 460 + spinVel * 500, tAud, 0.12);
         }
         if (spinGain && spinFlt) {
-          spinGain.gain.setTargetAtTime(0.0001 + (breath * 0.022 + spinVel * 0.13) * wCloud, tAud, 0.06);
+          spinGain.gain.setTargetAtTime(0.0001 + (breath * 0.022 + spinVel * 0.13) * wCloud * scrollCalm, tAud, 0.06);
           spinFlt.frequency.setTargetAtTime(520 + breath * 260 + spinVel * 1250, tAud, 0.06);
         }
 
-        // Layer 4: Steady low Orbital Beacon pulse with soft fifth echo for 04 Projekte Orbit
-        if (wRag > 0.35 && now > nextRagSynapse) {
+        // Layer 4: Steady low Orbital Beacon pulse with soft fifth echo for 04 Projekte Orbit (suppressed during fast scroll)
+        if (wRag > 0.35 && scrollCalm > 0.65 && now > nextRagSynapse) {
           playOrbitalPulse(0.055 * wRag);
           ragBurst = Math.max(ragBurst, 0.65);
           nextRagSynapse = now + 2400;
