@@ -867,7 +867,7 @@
     const sections = [...document.querySelectorAll('main > section')];
 
     // ---------- Procedural Web Audio Engine (4-Layer Scroll Soundscape, OFF by default) ----------
-    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, specMaster = null, specGains = [], shimmerGain = null, shimmerFlt = null, lastSectionIdx = 0, nextPcbTick = 0, nextRagSynapse = 0, ragBurst = 0;
+    let audioCtx = null, soundOn = false, humGain = null, spinGain = null, spinFlt = null, specMaster = null, specGains = [], shimmerGain = null, shimmerFlt = null, lastSectionIdx = 0, nextPcbTick = 0, nextRagSynapse = 0, ragBurst = 0, lastTopoSoundIdx = -1;
     const btnSound = document.getElementById('btn-sound');
     const NODE_FREQ = {
       'Python': 392, 'FastAPI': 440, 'n8n': 493.88, 'RAG': 523.25,
@@ -997,6 +997,29 @@
         g.gain.exponentialRampToValueAtTime(0.0001, t + delay + dur);
         osc.connect(g); g.connect(audioCtx.destination);
         osc.start(t + delay); osc.stop(t + delay + dur + 0.06);
+      });
+    }
+
+    function playTopoShift(shapeIdx, vol = 0.042) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      // Soft distinct harmonic signature per topology: 0=Grid, 1=Tree, 2=Ring, 3=Helix
+      const motifs = [
+        [[293.66, 0, vol * 0.85, 1.0], [440.0, 0.03, vol * 0.58, 0.95]],                         // Grid: D4 + A4 (clean fifth)
+        [[293.66, 0, vol * 0.72, 0.85], [369.99, 0.14, vol * 0.62, 0.85], [440.0, 0.28, vol * 0.52, 0.95]], // Tree: D4 -> F#4 -> A4
+        [[220.0, 0, vol * 0.9, 1.35], [440.0, 0.10, vol * 0.36, 1.15]],                          // Ring: A3 + A4 (rounded cycle)
+        [[329.63, 0, vol * 0.68, 1.05], [493.88, 0.18, vol * 0.58, 1.10]]                        // Helix: E4 + B4 (dual strand)
+      ];
+      (motifs[shapeIdx % 4] || motifs[0]).forEach(([f, delay, amp, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t + delay);
+        g.gain.setValueAtTime(0.0001, t + delay);
+        g.gain.linearRampToValueAtTime(amp, t + delay + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + delay + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t + delay); osc.stop(t + delay + dur + 0.08);
       });
     }
 
@@ -1583,6 +1606,43 @@
     ];
     const PACKETS = TRACES.map((_, i) => ({ trace: i, t: (i * 0.23) % 1, speed: 0.14 + (i % 3) * 0.05 }));
 
+    // Act 05 · Polymorphic Topology (220 particles morphing: Grid -> Tree -> Ring -> Helix)
+    const TREE_SEGS = [];
+    {
+      const pushSeg = (x1, y1, x2, y2) => TREE_SEGS.push([x1, y1, x2, y2]);
+      pushSeg(0, 0.88, 0, 0.36); // trunk (1)
+      const l1 = [[-0.54, 0.02], [0, -0.06], [0.54, 0.02]];
+      l1.forEach(([x, y]) => pushSeg(0, 0.36, x, y)); // (3)
+      const l2 = [
+        [l1[0], [-0.82, -0.36]], [l1[0], [-0.34, -0.42]],
+        [l1[1], [-0.20, -0.50]], [l1[1], [0.20, -0.50]],
+        [l1[2], [0.34, -0.42]],  [l1[2], [0.82, -0.36]]
+      ];
+      l2.forEach(([[x1, y1], [x2, y2]]) => {
+        pushSeg(x1, y1, x2, y2); // (6)
+      });
+      l2.forEach(([, [x, y]]) => {
+        pushSeg(x, y, x - 0.15, y - 0.28);
+        pushSeg(x, y, x + 0.15, y - 0.28); // (12) => total 22 segments x 10 dots = 220
+      });
+    }
+    const TOPO_PTS = Array.from({ length: N_PARTICLES }, (_, i) => {
+      // 0: Strict Grid (20 x 11 = 220)
+      const gc = i % 20, gr = Math.floor(i / 20);
+      const grid = [(gc / 19 - 0.5) * 1.9, (gr / 10 - 0.5) * 1.25];
+      // 1: Branching Tree (22 segments x 10 dots = 220)
+      const seg = TREE_SEGS[Math.floor(i / 10) % TREE_SEGS.length];
+      const st = ((i % 10) + 0.5) / 10;
+      const tree = [seg[0] + (seg[2] - seg[0]) * st, seg[1] + (seg[3] - seg[1]) * st];
+      // 2: Closed Ring / Cycle (outer 140 + inner 80)
+      const isOuter = i < 140;
+      const ringAng = isOuter ? (i / 140) * Math.PI * 2 : ((i - 140) / 80) * Math.PI * 2;
+      const ringRad = isOuter ? 0.90 : 0.52;
+      // 3: Double Helix (88 + 88 strands + 11 rungs x 4 dots)
+      const helix = { kind: i < 88 ? 'a' : (i < 176 ? 'b' : 'r'), idx: i };
+      return { grid, tree, ringAng, ringRad, isOuter, helix };
+    });
+
     function updateTelemetry() {
       let idx = 0;
       const y = scrollY + H * 0.45;
@@ -1594,7 +1654,7 @@
         '02 · DATA PIPELINES · API / n8n',
         '03 · VECTOR SPACE · 1536 DIM',
         '04 · PRODUCTION CASES · RAG',
-        '05 · CARRIER LOCK · TÜBINGEN'
+        '05 · ADAPTABLE CORE · TÜBINGEN'
       ];
       if (idx !== lastSectionIdx) {
         lastSectionIdx = idx;
@@ -1671,8 +1731,8 @@
 
       updateTelemetry();
 
-      // Smooth color arc: P31 CRT Green (Start/Fundament) -> Warm Amber (Systeme/KI/Projekte) -> P31 CRT Green (Kontakt)
-      const mixKI = bell(0.28, 0.42, 0.85, 0.94, scrollP);
+      // Smooth color arc: P31 CRT Green (Start/Fundament) -> Warm Amber (Systeme/KI/Projekte/Kontakt)
+      const mixKI = smooth(0.28, 0.42, scrollP);
       const aR = Math.round(54 + (233 - 54) * mixKI);
       const aG = Math.round(245 + (141 - 245) * mixKI);
       const aB = Math.round(136 + (60 - 136) * mixKI);
@@ -1709,8 +1769,8 @@
 
       if (soundOn && audioCtx && !document.hidden) {
         const tAud = audioCtx.currentTime;
-        // Layer 1a: Warm CRT tube hum on Start & Kontakt
-        const crtAudioW = clamp(wWave + wCalm) * scrollCalm;
+        // Layer 1a: Warm CRT tube hum on Start only
+        const crtAudioW = clamp(wWave) * scrollCalm;
         if (humGain) humGain.gain.setTargetAtTime(0.0001 + crtAudioW * 0.052, tAud, 0.12);
 
         // Layer 1b: Fourier Additive Harmonic Overtones on 01 Fundament (breathes with spectrum & tracks cursor X!)
@@ -1917,8 +1977,28 @@
       const orbRy      = orbRx * clamp(0.42 + mOrbY * 0.14, 0.24, 0.62);
       const orbTilt    = -0.24 + mOrbX * 0.16;
       const orbCosT    = Math.cos(orbTilt), orbSinT = Math.sin(orbTilt);
-      const calmY0     = isMob ? H * 0.17 : H * 0.80;
-      const calmPulseX = ((time * 0.22) % 1) * W;
+      const calmY0     = isMob ? H * 0.23 : H * 0.50;
+      const topoCx     = isMob ? W * 0.50 : W * 0.72;
+      const topoCy     = calmY0;
+      const topoR      = Math.min(W, H) * (isMob ? 0.23 : 0.28);
+      // Continuous polymorphic cycle: 0=Grid -> 1=Tree -> 2=Ring -> 3=Double Helix
+      const topoPeriod = 4.6; // seconds per shape (hold + smooth morph)
+      const topoT      = reduced ? 0 : (time / topoPeriod) % 4;
+      const topoA      = Math.floor(topoT) % 4;
+      const topoB      = (topoA + 1) % 4;
+      const topoFrac   = topoT - Math.floor(topoT);
+      const topoBlend  = smooth(0.62, 0.96, topoFrac); // calm hold 62%, liquid morph 34%
+
+      // Layer 5: Soft harmonic transition cue for Act 05 Polymorphic Topology (no hum, suppressed on fast scroll)
+      if (soundOn && audioCtx && !document.hidden && wCalm > 0.35 && scrollCalm > 0.65 && !reduced) {
+        const activeCue = topoFrac >= 0.62 ? topoB : topoA;
+        if (activeCue !== lastTopoSoundIdx) {
+          playTopoShift(activeCue, 0.042 * wCalm);
+          lastTopoSoundIdx = activeCue;
+        }
+      } else if (wCalm < 0.15) {
+        lastTopoSoundIdx = -1;
+      }
 
       // Guide 1: Crisp faint vertical stems for the 22 Fourier spectrum columns
       if (wSpec > 0.02) {
@@ -1955,25 +2035,30 @@
         ctx.restore();
       }
 
-      // Guide 5: Calm CRT Green Carrier Line — exact same thickness & glow as Guide 0 (positioned cleanly below text on desktop)
-      if (wCalm > 0.01) {
-        const y0 = calmY0;
-        const pulseX = calmPulseX;
-        ctx.beginPath();
-        ctx.strokeStyle = `rgba(54, 245, 136, ${(isMob ? 0.68 : 0.52) * wCalm})`;
-        ctx.lineWidth = isMob ? 1.8 : 1.4;
-        if (!isMob) {
-          ctx.shadowColor = 'rgba(54, 245, 136, 0.85)';
-          ctx.shadowBlur = 12;
+      // Guide 5: Subtle structural hairlines for active Polymorphic Topology (no CRT line)
+      if (wCalm > 0.02) {
+        const treeW = ((topoA === 1 ? 1 - topoBlend : 0) + (topoB === 1 ? topoBlend : 0)) * wCalm;
+        const ringW = ((topoA === 2 ? 1 - topoBlend : 0) + (topoB === 2 ? topoBlend : 0)) * wCalm;
+        if (treeW > 0.03) {
+          ctx.strokeStyle = `rgba(${ambRGB}, ${0.14 * treeW})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          TREE_SEGS.forEach(([x1, y1, x2, y2]) => {
+            ctx.moveTo(topoCx + x1 * topoR, topoCy + y1 * topoR);
+            ctx.lineTo(topoCx + x2 * topoR, topoCy + y2 * topoR);
+          });
+          ctx.stroke();
         }
-        for (let x = 0; x <= W; x += 4) {
-          const d = x - pulseX;
-          const blip = Math.exp(-d * d / 650) * Math.sin(d * 0.18) * (isMob ? 24 : 34);
-          const y = y0 + blip;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (ringW > 0.03) {
+          ctx.strokeStyle = `rgba(${ambRGB}, ${0.14 * ringW})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(topoCx, topoCy, 0.90 * topoR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(topoCx, topoCy, 0.52 * topoR, 0, Math.PI * 2);
+          ctx.stroke();
         }
-        ctx.stroke();
-        ctx.shadowBlur = 0;
       }
 
       // Update & draw all 220 morphing particles
@@ -2039,24 +2124,71 @@
         }
         const orbDepth = 0.5 + 0.5 * Math.sin(orbAng); // Front half slightly brighter, back half dimmer
 
-        // 5: Calm Final Carrier Line target
-        const cx5 = p.nx * W;
-        const d5 = cx5 - calmPulseX;
-        const cy5 = calmY0 + Math.exp(-d5 * d5 / 650) * Math.sin(d5 * 0.18) * (isMob ? 24 : 34);
+        // 5: Polymorphic Topology target (Grid -> Tree -> Ring -> Double Helix)
+        const tp = TOPO_PTS[idx];
+        const shapeXY = (s) => {
+          if (s === 0) {
+            const breathe = 1 + (reduced ? 0 : Math.sin(time * 1.4 + tp.grid[0] * 1.8 + tp.grid[1] * 1.4) * 0.035);
+            return [tp.grid[0] * topoR * breathe, tp.grid[1] * topoR * breathe, 1];
+          }
+          if (s === 1) {
+            const sway = reduced ? 0 : Math.sin(time * 1.2 - tp.tree[1] * 2.2) * (0.018 * (0.9 - tp.tree[1]));
+            return [(tp.tree[0] + sway) * topoR, tp.tree[1] * topoR, 1];
+          }
+          if (s === 2) {
+            const dir = tp.isOuter ? 1 : -1;
+            const ang = tp.ringAng + (reduced ? 0 : time * (tp.isOuter ? 0.18 : 0.26) * dir);
+            const rip = reduced ? 0 : Math.sin(ang * 4 - time * 1.8) * 0.03;
+            const rr = (tp.ringRad + rip) * topoR;
+            return [Math.cos(ang) * rr, Math.sin(ang) * rr, 0.72 + 0.28 * Math.sin(ang)];
+          }
+          // 3: Double Helix rotating in pseudo-3D
+          const rot = reduced ? 0 : time * 0.65;
+          if (tp.helix.kind === 'r') {
+            const rIdx = tp.helix.idx - 176;
+            const rung = Math.floor(rIdx / 4);
+            const u = ((rIdx % 4) + 0.5) / 4;
+            const hy = (rung / 10 - 0.5) * 1.72;
+            const ph = hy * 2.8 + rot;
+            const x1 = Math.sin(ph) * 0.58, z1 = Math.cos(ph);
+            const x2 = Math.sin(ph + Math.PI) * 0.58, z2 = Math.cos(ph + Math.PI);
+            const hx = x1 + (x2 - x1) * u;
+            const hz = z1 + (z2 - z1) * u;
+            return [hx * topoR, hy * topoR, 0.55 + 0.45 * (hz * 0.5 + 0.5)];
+          }
+          const k = tp.helix.kind === 'a' ? (tp.helix.idx / 87) : ((tp.helix.idx - 88) / 87);
+          const off = tp.helix.kind === 'a' ? 0 : Math.PI;
+          const hy = (k - 0.5) * 1.76;
+          const ph = hy * 2.8 + rot + off;
+          return [Math.sin(ph) * 0.58 * topoR, hy * topoR, 0.52 + 0.48 * (Math.cos(ph) * 0.5 + 0.5)];
+        };
+        const shA = shapeXY(topoA), shB = shapeXY(topoB);
+        let cx5 = topoCx + shA[0] + (shB[0] - shA[0]) * topoBlend;
+        let cy5 = topoCy + shA[1] + (shB[1] - shA[1]) * topoBlend;
+        const topoDepth = shA[2] + (shB[2] - shA[2]) * topoBlend;
+        if (mouse.active && nw5 > 0.1) {
+          const mdx = cx5 - mouse.x, mdy = cy5 - mouse.y;
+          const md2 = mdx * mdx + mdy * mdy;
+          if (md2 < 26000) {
+            const f = Math.exp(-md2 / 7000);
+            cx5 += mdx * f * 0.16;
+            cy5 += mdy * f * 0.16;
+          }
+        }
 
         // Weighted continuous morph target
         const tx = wx * nw0 + sx * nw1 + px2 * nw2 + p3.sx * nw3 + rx4 * nw4 + cx5 * nw5;
         const ty = wy * nw0 + sy * nw1 + py2 * nw2 + p3.sy * nw3 + ry4 * nw4 + cy5 * nw5;
 
-        // Lock particles cleanly into the CRT beam in Act 0 & Act 5 (no lagging dots),
-        // then release individual spring streams during scroll transitions & Acts 1-4!
-        const beamLock = Math.max(smooth(0.72, 0.96, nw0), smooth(0.72, 0.96, nw5));
+        // Lock particles cleanly into the CRT beam in Act 0 (no lagging dots),
+        // then release individual spring streams during scroll transitions & Acts 1-5!
+        const beamLock = smooth(0.72, 0.96, nw0);
         const baseK = reduced ? 1 : 1 - Math.exp(-dt * p.lag);
         const k = baseK + (1 - baseK) * beamLock;
         p.px += (tx - p.px) * k;
         p.py += (ty - p.py) * k;
 
-        const depthAlpha = nw3 > 0.2 ? clamp((p3.z + 1.2) / 2.2) : 1;
+        const depthAlpha = nw3 > 0.2 ? clamp((p3.z + 1.2) / 2.2) : (nw5 > 0.2 ? topoDepth : 1);
         const orbDim = 1 - nw4 * clamp(0.45 - orbDepth * 0.26 - ragBurst * 0.42 - orbCursorGlow * 0.45, -0.35, 0.55);
         const breathAlpha = 1 + pBreath * 0.35 * nw3;
         const breathRad = 1 + pBreath * 0.22 * nw3 + (ragBurst * 0.22 + orbCursorGlow * 0.45) * nw4;
